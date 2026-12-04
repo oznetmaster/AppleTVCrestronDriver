@@ -17,3 +17,9 @@ Use an immutable source commit, isolated checkout and run-scoped artifacts. Rech
 Processor ownership uses the processor-resident shared lease protocol across cooperating hosts. Availability observation is advisory; atomic acquisition is decisive. Uncertain cleanup retains the lease. A busy runner or processor must not be reported as a test pass. Central hardware routing still needs qualified capability-based workers, shared version allocation and independent processor admission before removing its current global serialization. VM availability alone does not establish runner/tool qualification.
 
 Published changelog headings use inline version links to the verified GitHub release. Keep Unreleased as plain text, preserve entry dates and text, and leave versions without a corresponding GitHub release as plain headings.
+
+## Native V2 prerelease feed
+
+The **Publish Native V2 prerelease to NuGet** workflow verifies the frozen wrapper from a public Native V2 GitHub beta. Run it from the default branch with the published beta version and the full commit behind its tag. The workflow can verify the assets with **publish** off.
+
+Authorize `publish-native-v2-prerelease.yml` in NuGet Trusted Publishing for `oznetmaster/AppleTVCrestronDriver`, using no environment binding and the exact package pattern `CrestronHomeDriver.Apple.AppleTVNativeV2`. Select **Push new packages and package versions** for the first release. Once the policy is active, enable **publish** on the verified workflow to distribute the reviewed version.

@@ -1,0 +1,61 @@
+name: Publish Native V2 prerelease to NuGet
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Published Native V2 beta version
+        required: true
+        type: string
+      source_commit:
+        description: Full reviewed source commit behind the beta tag
+        required: true
+        type: string
+      publish:
+        description: Publish the verified package to NuGet.org
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: public-release
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  prerelease:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify the public prerelease package
+        id: package
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_SOURCE_COMMIT: ${{ inputs.source_commit }}
+          RELEASE_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: ./build/Get-NativeV2PrereleasePackage.ps1
+      - name: Authenticate to NuGet
+        if: inputs.publish
+        id: nuget
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841
+        with:
+          user: oznetmaster
+      - name: Publish the verified wrapper
+        if: inputs.publish
+        shell: pwsh
+        env:
+          PACKAGE_PATH: ${{ steps.package.outputs.path }}
+          NUGET_API_KEY: ${{ steps.nuget.outputs.NUGET_API_KEY }}
+        run: |
+          dotnet nuget push $env:PACKAGE_PATH --api-key $env:NUGET_API_KEY --source https://api.nuget.org/v3/index.json --no-symbols
+          if ($LASTEXITCODE -ne 0) { throw 'NuGet did not accept the prerelease.' }
