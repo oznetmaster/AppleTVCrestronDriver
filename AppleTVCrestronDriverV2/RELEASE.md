@@ -1,13 +1,13 @@
 # Prepare the AppleTVCrestronDriverV2 prerelease
 
-Release `0.1.0-beta.3` requires **Crestron Home OS 4.013.0176 Early Access or later**. The package identifies as **AppleTVCrestronDriverV2**, driver build `0.0.001.0020`.
+Release `0.1.0-beta.4` requires **Crestron Home OS 4.013.0176 Early Access or later**. The package identifies as **AppleTVCrestronDriverV2**, driver build `0.0.001.0020`.
 
 ## Prepare and inspect the assets
 
-Use the hardware-tested `AppleTVCrestronNativeVideoDriver.pkg` from beta.2. Stage from the repository root with PowerShell 7 and the .NET 10 SDK or later. The script validates the package filename, SHA-256, SDK, and driver identity against the maintained manifest.
+Use the hardware-tested `AppleTVCrestronNativeVideoDriver.pkg` carried forward from beta.3. Stage from the repository root with PowerShell 7 and the .NET 10 SDK or later. The script validates the package filename, SHA-256, SDK, and driver identity against the maintained manifest.
 
 ```powershell
-./build/Stage-NativeV2Release.ps1 -Version 0.1.0-beta.3 -Prerelease -FrozenPackagePath $payload
+./build/Stage-NativeV2Release.ps1 -Version 0.1.0-beta.4 -Prerelease -FrozenPackagePath $payload
 ```
 
 Verify the NuGet wrapper has the same beta ID and version as `crestron-driver-package.json`, one root `.pkg` with the same SHA-256, and the root README, user help and notices. The delivery manifest also records the Crestron driver version and firmware floor. Test discovery with **Include prerelease** enabled in Driver Feed Installer 1.1.0 or later.
@@ -27,9 +27,10 @@ The uploader adapts the [Kasa/Tapo test sideloader](https://github.com/oznetmast
 ## GitHub release
 
 1. Review and commit the Native V2 source and release documentation. Record the final source commit and which test results apply to the supplied payload.
-2. Use the tag `native-v2-v0.1.0-beta.3` and mark the GitHub release as a **pre-release**. The legacy release workflow applies to its own `v` tags and packages.
+2. Use the tag `native-v2-v0.1.0-beta.4` and mark the GitHub release as a **pre-release**. The legacy release workflow applies to its own `v` tags and packages.
 3. Use [RELEASE-NOTES.md](RELEASE-NOTES.md) for the release body. In the GitHub release body, link the user guide and migration section to the tagged source. Attach the frozen `.pkg`, the Windows installer ZIP, the beta NuGet wrapper, the notices, the SHA-256 checksums and the [user guide](HELP.md).
 4. Use the package and wrapper names exactly as staged. Keep the beta prerelease suffix on any NuGet publication.
+5. Run the **AppleTVCrestronDriverV2** workflow from the default branch to verify the frozen GitHub assets. Enable **publish** once the package-scoped NuGet Trusted Publishing policy is active. [Publisher policy settings](https://github.com/oznetmaster/AppleTVCrestronDriver/blob/main/.github/RELEASING.md#appletvcrestrondriverv2-prerelease-feed)
 
 ## Hardware checks
 

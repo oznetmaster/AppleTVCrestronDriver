@@ -1,5 +1,10 @@
 # AppleTVCrestronDriverV2 changelog
 
+## 0.1.0-beta.4
+
+- Renamed the NuGet package ID and publishing workflow to `AppleTVCrestronDriverV2`.
+- Updated Driver Feed Installer instructions for the new package ID. The Crestron package retains the exact beta.3 payload and driver build `0.0.001.0020`.
+
 ## 0.1.0-beta.3
 
 - Ship a NuGet wrapper with the installer manifest, root README, and verified payload SHA-256 for prerelease discovery in the Driver Feed Installer.

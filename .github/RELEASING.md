@@ -20,7 +20,7 @@ Published changelog headings use inline version links to the verified GitHub rel
 
 ## AppleTVCrestronDriverV2 stable releases
 
-Native V2 uses its own version and package ID, `CrestronHomeDriver.Apple.AppleTVNativeV2`. Keep the SDK 29 package's driver GUID and the exact catalogue model `AppleTVCrestronDriverV2` from beta.2 for stable releases and Crestron submission. Its GitHub release uses the `native-v2-vMAJOR.MINOR.PATCH` tag and has its own download link in the repository README.
+Native V2 uses its own version and package ID, `AppleTVCrestronDriverV2`. Keep the SDK 29 package's driver GUID and the exact catalogue model `AppleTVCrestronDriverV2` from beta.2 for stable releases and Crestron submission. Its GitHub release uses the `native-v2-vMAJOR.MINOR.PATCH` tag and has its own download link in the repository README.
 
 1. On the stable release commit, set `build/NativeV2ReleaseVersion.props` to the reviewed three-part version. Add `release-notes/native-v2-vVERSION.md` with the title `# AppleTVCrestronDriverV2 VERSION`. Add the matching Native V2 GitHub tag link to the root changelog and point the README download link to the new version.
 2. Record Native V2 hardware validation for the release source, using the `NATIVE_V2_RELEASE_REQUIRED_CHECKS` repository variable to select its check. Follow the existing documented evidence rules if reusing checks. Confirm NuGet Trusted Publishing for this package ID and this repository's `release-package.yml` before the first publication.

@@ -4,7 +4,7 @@ AppleTVCrestronDriverV2 is an Apple TV Entity V2 driver for Crestron Home that c
 
 **Requires Crestron Home OS 4.013.0176 Early Access or later.** The beta was tested on build 4.013.0176. Older firmware is unsupported.
 
-- **Beta release:** `0.1.0-beta.3`
+- **Beta release:** `0.1.0-beta.4`
 - **Driver build:** `0.0.001.0020`
 - **Model in Configure Pro:** **AppleTVCrestronDriverV2**
 - **Installable package:** `AppleTVCrestronNativeVideoDriver.pkg`
@@ -13,11 +13,11 @@ AppleTVCrestronDriverV2 is an Apple TV Entity V2 driver for Crestron Home that c
 ## Install from a NuGet feed
 
 1. Download and open [Crestron Home Driver Feed Installer 1.1.0 or later](https://github.com/oznetmaster/Crestron-Home-Driver-Feed-Installer/releases/latest).
-2. Keep the default **Feed URL** of `https://api.nuget.org/v3/index.json` to search NuGet.org. If you downloaded the `.nupkg` separately, put it in a local folder and enter that folder in **Feed URL**.
-3. Select **Include prerelease**, search for `CrestronHomeDriver.Apple.AppleTVNativeV2`, and select `0.1.0-beta.3`.
+2. Once beta.4 is available on NuGet.org, use the default **Feed URL** of `https://api.nuget.org/v3/index.json`. To install from a downloaded `.nupkg`, put the file in a local folder and enter that folder in **Feed URL**.
+3. Select **Include prerelease**, search for `AppleTVCrestronDriverV2`, and select `0.1.0-beta.4`.
 4. Choose **Download and inspect selected package**. Check the firmware requirement in **README** and the package version in **Manifest**. Select your processor, then choose **Upload selected** for the cached package.
 
-In Configure Pro, add **AppleTVCrestronDriverV2** or update an existing instance when Home offers an update. Beta.3 delivers the same driver build `0.0.001.0020` as beta.2. Follow the [firmware and migration instructions](HELP.md) for a new installation or a move from an earlier driver.
+In Configure Pro, add **AppleTVCrestronDriverV2** or update an existing instance when Home offers an update. Beta.4 changes the NuGet package ID and retains driver build `0.0.001.0020` from beta.3. If build `0.0.001.0020` is already installed, there is no driver update to apply. Follow the [firmware and migration instructions](HELP.md) for a new installation or a move from an earlier driver.
 
 Use the [user and installer guide](HELP.md) to install, pair, route and create Quick Actions. Existing V1 users should follow the [migration and rollback procedure](HELP.md#migrate-from-v1). See the [release notes](RELEASE-NOTES.md), [changelog](CHANGELOG.md) and [release preparation guide](RELEASE.md).
 

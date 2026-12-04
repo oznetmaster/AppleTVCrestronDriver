@@ -12,7 +12,7 @@
 
 ### Use the Driver Feed Installer
 
-Use **Crestron Home Driver Feed Installer** 1.1.0 or later. Select **Include prerelease**, search for `CrestronHomeDriver.Apple.AppleTVNativeV2`, then inspect and upload the selected beta. Point the installer at a feed containing the package or a local folder containing the downloaded `.nupkg`. Finish the setup in Configure Pro using the steps above.
+Use **Crestron Home Driver Feed Installer** 1.1.0 or later. Select **Include prerelease**, search for `AppleTVCrestronDriverV2`, then inspect and upload the selected beta. Point the installer at a feed containing the package or a local folder containing the downloaded `.nupkg`. Finish the setup in Configure Pro using the steps above.
 
 ## Windows installer
 

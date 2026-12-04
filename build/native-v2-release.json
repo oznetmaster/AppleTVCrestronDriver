@@ -8,7 +8,7 @@
   "notesFile": "release-notes/native-v2-v{version}.md",
   "packages": [
     {
-      "id": "CrestronHomeDriver.Apple.AppleTVNativeV2",
+      "id": "AppleTVCrestronDriverV2",
       "project": "AppleTVCrestronDriverV2/AppleTVCrestronDriverV2.csproj",
       "assembly": "AppleTVCrestronNativeVideoDriver",
       "frameworks": [],
