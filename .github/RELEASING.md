@@ -22,7 +22,7 @@ Published changelog headings use inline version links to the verified GitHub rel
 
 The **AppleTVCrestronDriverV2** workflow verifies the frozen NuGet package from a public GitHub prerelease. Run it from the default branch with the published beta version and the full commit behind its tag. Run with **publish** off to verify the assets before publishing.
 
-Use these [NuGet Trusted Publishing settings](https://www.nuget.org/account/trustedpublishing) for the first release under the `AppleTVCrestronDriverV2` package ID.
+Use these [NuGet Trusted Publishing settings](https://www.nuget.org/account/trustedpublishing) for the first release under the `CrestronHomeDriver.Apple.AppleTVCrestronDriverV2` package ID.
 
 | Setting | Value |
 | --- | --- |
@@ -33,8 +33,8 @@ Use these [NuGet Trusted Publishing settings](https://www.nuget.org/account/trus
 | Workflow file | `AppleTVCrestronDriverV2.yml` |
 | Environment | Leave blank |
 | Scope | **Push new packages and package versions** |
-| Package glob pattern | `AppleTVCrestronDriverV2` |
+| Package glob pattern | `CrestronHomeDriver.Apple.AppleTVCrestronDriverV2` |
 
-The pattern matches the NuGet package ID. The legacy packages keep their own IDs, `CrestronHomeDriver.Apple.AppleTV` and `CrestronHomeDriver.Apple.AppleTVExtension`, and use the `release-package.yml` workflow.
+Use the full `CrestronHomeDriver.Manufacturer.Product` package ID as the literal glob. The legacy packages keep their own IDs, `CrestronHomeDriver.Apple.AppleTV` and `CrestronHomeDriver.Apple.AppleTVExtension`, and use the `release-package.yml` workflow.
 
 Once the policy is active, enable **publish** to distribute the verified package.
