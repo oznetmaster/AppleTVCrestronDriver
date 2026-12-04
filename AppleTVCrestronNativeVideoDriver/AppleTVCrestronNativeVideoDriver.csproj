@@ -5,6 +5,7 @@
     <IsPackable>false</IsPackable>
     <DefineConstants>$(DefineConstants);NATIVE_VIDEO_SERVER</DefineConstants>
     <RootNamespace>AppleTV.CrestronDriver.Extension</RootNamespace>
+    <NativeVideoManifest Condition="'$(NativeVideoManifest)' == ''">AppleTVCrestronNativeVideoDriver.json</NativeVideoManifest>
   </PropertyGroup>
   <PropertyGroup Condition="'$(LabSimulation)' == 'true'">
     <AssemblyName>AppleTVCrestronNativeVideoSimulation</AssemblyName>
@@ -32,7 +33,7 @@
     <Compile Include="../AppleTVCrestronExtensionDriver/*.cs" Link="V2/%(Filename)%(Extension)" />
     <Compile Include="../AppleTVCrestronDriver/SharedStorage.cs;../AppleTVCrestronDriver/ICredentialFileStore.cs;../AppleTVCrestronDriver/CrestronCredentialFileStore.cs;../AppleTVCrestronDriver/AppleTvStoredDevice.cs;../AppleTVCrestronDriver/AppleTvStoredDeviceCredentialsExtensions.cs;../AppleTVCrestronDriver/AppleTvCompanionSession.cs;../AppleTVCrestronDriver/AppleTvKeyboardBridge.cs;../AppleTVCrestronDriver/AppleTvBridgeProtocol.cs;../AppleTVCrestronDriver/AppleTvMulticastDiscoveryAdapter.cs;../AppleTVCrestronDriver/IAppleTvDiscovery.cs" Link="Shared/%(Filename)%(Extension)" />
     <Compile Include="../AppleTVCrestronDriver/AppleTvCompanionPairing.cs" Link="Shared/AppleTvCompanionPairing.cs" Condition="'$(LabSimulation)' != 'true' And '$(LabPairVerify)' != 'true'" />
-    <EmbeddedResource Include="AppleTVCrestronNativeVideoDriver.json" Condition="'$(LabSimulation)' != 'true' And '$(LabPairVerify)' != 'true'" />
+    <EmbeddedResource Include="$(NativeVideoManifest)" LogicalName="$(RootNamespace).AppleTVCrestronNativeVideoDriver.json" Condition="'$(LabSimulation)' != 'true' And '$(LabPairVerify)' != 'true'" />
     <EmbeddedResource Include="AppleTVCrestronNativeVideoPairVerify.json" Condition="'$(LabPairVerify)' == 'true'" />
     <EmbeddedResource Include="AppleTVCrestronNativeVideoSimulation.json" Condition="'$(LabSimulation)' == 'true'" />
   </ItemGroup>

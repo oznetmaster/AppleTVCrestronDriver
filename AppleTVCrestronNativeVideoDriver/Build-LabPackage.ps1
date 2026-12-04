@@ -2,23 +2,38 @@
 param(
     [Parameter(ParameterSetName='Simulation')][switch]$Simulation,
     [Parameter(ParameterSetName='PairVerify')][switch]$PairVerify,
+    [Parameter(ParameterSetName='Driver')][string]$ReleaseVersion,
     [string]$ManifestUtilPath = (Join-Path $env:USERPROFILE '.nuget/packages/crestron.devicedrivers.manifestutil/29.0.10/tools/net8.0/any/ManifestUtil.dll'),
     [string]$CecilPath,
+    [string]$OutputDirectory,
     [switch]$NoRestore
 )
 $ErrorActionPreference = 'Stop'
 $name = if ($Simulation) { 'AppleTVCrestronNativeVideoSimulation' } elseif ($PairVerify) { 'AppleTVCrestronNativeVideoPairVerify' } else { 'AppleTVCrestronNativeVideoDriver' }
-$model = if ($Simulation) { 'Apple TV Native V2 Simulation' } elseif ($PairVerify) { 'Apple TV Native V2 Pair Verify' } else { 'Apple TV Native V2 Lab' }
-$version = if ($Simulation -or $PairVerify) { '0.0.001.0001' } else { '0.0.001.0019' }
+$sourceManifest = Join-Path $PSScriptRoot "$name.json"
+$general = (Get-Content -LiteralPath $sourceManifest -Raw | ConvertFrom-Json).GeneralInformation
+$model = $general.BaseModel
+$version = $general.DriverVersion
 $repo = Split-Path $PSScriptRoot -Parent
 $scripts = Join-Path $repo 'AppleTVCrestronDriver'
 $legacyExtension = Join-Path $repo 'AppleTVCrestronExtensionDriver'
 $bin = Join-Path $PSScriptRoot 'bin/Release/net472'
-$output = Join-Path $PSScriptRoot "artifacts/$name"
+$output = if ($OutputDirectory) { $OutputDirectory } else { Join-Path $PSScriptRoot "artifacts/$name" }
 $references = 'C:/Program Files (x86)/Reference Assemblies/Microsoft/Framework/.NETFramework/v4.7.2'
 $framework = 'C:/Windows/Microsoft.NET/Framework64/v4.0.30319'
 [string[]]$restoreOption = if ($NoRestore) { '--no-restore' } else { @() }
-dotnet build (Join-Path $PSScriptRoot 'AppleTVCrestronNativeVideoDriver.csproj') -c Release --no-incremental @restoreOption "-p:LabSimulation=$($Simulation.IsPresent)" "-p:LabPairVerify=$($PairVerify.IsPresent)"
+$versionArgs = @()
+if ($ReleaseVersion) {
+    if ($ReleaseVersion -cnotmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$') { throw 'Use a three-part stable Native V2 version.' }
+    $version = "$ReleaseVersion.0"
+    if ([version]$version -le [version]$general.DriverVersion) { throw 'The release must be newer than the checked-in Native V2 driver.' }
+    $stamped = Get-Content -LiteralPath $sourceManifest -Raw | ConvertFrom-Json
+    $stamped.GeneralInformation.DriverVersion = $version
+    $generatedManifest = Join-Path ([IO.Directory]::CreateDirectory((Join-Path $PSScriptRoot 'obj/native-v2-release')).FullName) "$name.json"
+    $stamped | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $generatedManifest -Encoding utf8NoBOM
+    $versionArgs = @("-p:NativeVideoManifest=$generatedManifest", "-p:Version=$ReleaseVersion")
+}
+dotnet build (Join-Path $PSScriptRoot 'AppleTVCrestronNativeVideoDriver.csproj') -c Release --no-incremental @restoreOption @versionArgs "-p:LabSimulation=$($Simulation.IsPresent)" "-p:LabPairVerify=$($PairVerify.IsPresent)"
 if ($LASTEXITCODE) { throw 'Native Video Server compile failed.' }
 
 $input = Join-Path $bin "$name.dll"
@@ -54,8 +69,9 @@ try {
     try { $manifest = $reader.ReadToEnd() | ConvertFrom-Json }
     finally { $reader.Dispose() }
     if ($manifest.sdkVersion -ne '29.0000.0000' -or $manifest.deviceType -ne 'Video Server' -or
-        $manifest.baseModel -ne $model -or $manifest.driverVersion -ne $version) {
-        throw 'Unexpected lab package identity.'
+        $manifest.baseModel -cne $model -or [guid]$manifest.driverId -ne [guid]$general.Guid -or
+        [version]$manifest.driverVersion -ne [version]$version) {
+        throw 'Unexpected Native V2 package identity.'
     }
     if (@($zip.Entries | Where-Object { $_.FullName -match '(?i)credentials|\.(pdf|dpapi)$' }).Count) {
         throw 'Unexpected private or submission file in the lab package.'

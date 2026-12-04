@@ -1,0 +1,114 @@
+# Copyright (c) 2026 Neil Colvin. MIT with Commons Clause; see LICENSE.
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)][string]$Version,
+    [string]$ManifestUtilPath,
+    [string]$CecilPath
+)
+
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot -Parent
+$config = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'native-v2-release.json') -Raw | ConvertFrom-Json
+[xml]$metadata = Get-Content -LiteralPath (Join-Path $root $config.versionFile) -Raw
+if ($Version -cnotmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' -or
+    $metadata.SelectSingleNode($config.versionXPath).InnerText -cne $Version) {
+    throw 'Set the maintained Native V2 version before staging a stable release.'
+}
+$notes = Get-Item -LiteralPath (Join-Path $root $config.notesFile.Replace('{version}', $Version))
+$spec = $config.packages[0]
+$project = Get-Item -LiteralPath (Join-Path $root $spec.project)
+$projectDirectory = $project.DirectoryName
+$scratch = Join-Path $root 'artifacts/native-v2-stage'
+$out = Join-Path $root 'artifacts/release'
+if ((Test-Path -LiteralPath $scratch) -or (Test-Path -LiteralPath $out)) {
+    throw 'Stage in a clean checkout to keep existing release artifacts intact.'
+}
+$null = New-Item -ItemType Directory -Path $scratch, $out
+
+if (!$ManifestUtilPath) {
+    $sdkPackage = 'crestron.devicedrivers.manifestutil'
+    $sdkVersion = '29.0.10'
+    $archive = Join-Path $scratch 'ManifestUtil.nupkg'
+    Invoke-WebRequest "https://api.nuget.org/v3-flatcontainer/$sdkPackage/$sdkVersion/$sdkPackage.$sdkVersion.nupkg" -OutFile $archive
+    $toolDirectory = Join-Path $scratch 'ManifestUtil'
+    [IO.Compression.ZipFile]::ExtractToDirectory($archive, $toolDirectory)
+    $ManifestUtilPath = Join-Path $toolDirectory 'tools/net8.0/any/ManifestUtil.dll'
+}
+$ManifestUtilPath = (Get-Item -LiteralPath $ManifestUtilPath).FullName
+$nativeOutput = Join-Path $scratch 'driver'
+& (Join-Path $projectDirectory 'Build-LabPackage.ps1') -ReleaseVersion $Version -OutputDirectory $nativeOutput -ManifestUtilPath $ManifestUtilPath -CecilPath $CecilPath
+$receipt = Get-Content -LiteralPath (Join-Path $nativeOutput 'Candidate.json') -Raw | ConvertFrom-Json
+$payload = Get-Item -LiteralPath $receipt.Package
+$payloadHash = (Get-FileHash -LiteralPath $payload.FullName).Hash.ToLowerInvariant()
+if ($payloadHash -cne $receipt.Sha256 -or [version]$receipt.Version -ne [version]"$Version.0") {
+    throw 'Native V2 package differs from the verified build receipt.'
+}
+Copy-Item -LiteralPath $payload.FullName -Destination $out
+foreach ($document in $config.documents) {
+    Copy-Item -LiteralPath (Join-Path $root $document) -Destination $out
+}
+Copy-Item -LiteralPath $notes.FullName -Destination (Join-Path $out 'RELEASE-NOTES.md')
+Copy-Item -LiteralPath (Join-Path $root 'CHANGELOG.md') -Destination $out
+
+$deliveryPath = Join-Path $out 'crestron-driver-package.json'
+$delivery = Get-Content -LiteralPath (Join-Path $projectDirectory 'crestron-driver-package.json') -Raw | ConvertFrom-Json -AsHashtable
+$delivery.packageId = $spec.id
+$delivery.packageVersion = $Version
+$delivery.displayName = $config.name
+$delivery.releaseChannel = 'stable'
+$delivery.payloadFile = $payload.Name
+$delivery.payloadSha256 = $payloadHash
+$delivery.driverId = $receipt.Guid
+$delivery.driverModel = $receipt.Model
+$delivery.driverVersion = $receipt.Version
+$delivery | ConvertTo-Json | Set-Content -LiteralPath $deliveryPath -Encoding utf8NoBOM
+
+[xml]$nuspec = Get-Content -LiteralPath (Join-Path $projectDirectory "$($spec.id).nuspec") -Raw
+$nuspec.package.metadata.version = $Version
+$nuspec.package.metadata.title = $config.name
+$nuspec.package.metadata.readme = 'HELP.md'
+$nuspec.package.metadata.description = "Combined Apple TV Native V2 driver for Crestron Home. Requires Crestron Home OS $($delivery.minimumCrestronHomeOsVersion) $($delivery.minimumCrestronHomeOsChannel) or later."
+$nuspec.package.metadata.releaseNotes = Get-Content -LiteralPath $notes.FullName -Raw
+$nuspec.package.metadata.tags = 'crestron crestron-home driver pkg apple appletv video-server'
+$nuspecFiles = $nuspec.DocumentElement.SelectSingleNode("*[local-name()='files']")
+$nuspecFiles.RemoveAll()
+foreach ($file in Get-ChildItem -LiteralPath $out -File) {
+    $entry = $nuspec.CreateElement('file', $nuspec.package.NamespaceURI)
+    $entry.SetAttribute('src', $file.Name)
+    $entry.SetAttribute('target', $file.Name)
+    $null = $nuspecFiles.AppendChild($entry)
+}
+$nuspecPath = Join-Path $scratch "$($spec.id).nuspec"
+$nuspec.Save($nuspecPath)
+dotnet pack $project.FullName --no-build -c Release --output $out '-p:IsPackable=true' "-p:NuspecFile=$nuspecPath" "-p:NuspecBasePath=$out"
+if ($LASTEXITCODE -ne 0) { throw 'Native V2 NuGet wrapper packaging failed.' }
+$wrapper = [IO.Compression.ZipFile]::OpenRead((Join-Path $out "$($spec.id).$Version.nupkg"))
+try {
+    foreach ($file in @($payload.Name, 'LICENSE', 'THIRD-PARTY-NOTICES.txt', 'HELP.md', 'crestron-driver-package.json')) {
+        $entry = $wrapper.GetEntry($file)
+        if (!$entry) { throw "Native V2 NuGet wrapper is missing $file." }
+        $stream = $entry.Open()
+        try { $hash = (Get-FileHash -InputStream $stream).Hash }
+        finally { $stream.Dispose() }
+        if ($hash -cne (Get-FileHash -LiteralPath (Join-Path $out $file)).Hash) { throw "Native V2 NuGet wrapper differs for $file." }
+    }
+} finally { $wrapper.Dispose() }
+
+$installer = Join-Path $root 'tools/AppleTVNativeV2Sideload/Build-BetaInstaller.ps1'
+$installerBuild = Join-Path $scratch 'installer'
+$exe = Join-Path $installerBuild 'Apple-TV-Native-V2-Installer.exe'
+& $installer -PackagePath $payload.FullName -OutputDirectory $installerBuild -DeliveryManifestPath $deliveryPath
+$verifyPath = Join-Path $scratch 'installer-verification.json'
+$verify = Start-Process -FilePath $exe -ArgumentList @('--verify', ('"' + $verifyPath + '"')) -Wait -PassThru -WindowStyle Hidden
+if ($verify.ExitCode -ne 0) { throw 'Installer payload verification failed.' }
+$verified = Get-Content -LiteralPath $verifyPath -Raw | ConvertFrom-Json
+if (!$verified.Valid -or $verified.Metadata.Sha256 -cne $payloadHash -or $verified.Metadata.Version -cne $receipt.Version) {
+    throw 'Installer embeds a different Native V2 driver.'
+}
+$installerFiles = @($exe) + @('LICENSE', 'THIRD-PARTY-NOTICES.txt', 'HELP.md', 'crestron-driver-package.json' | ForEach-Object { Join-Path $out $_ })
+$installerChecksums = Join-Path $installerBuild 'SHA256SUMS.txt'
+$installerFiles | ForEach-Object {
+    (Get-FileHash -LiteralPath $_).Hash.ToLowerInvariant() + '  ' + [IO.Path]::GetFileName($_)
+} | Set-Content -LiteralPath $installerChecksums -Encoding utf8NoBOM
+Compress-Archive -LiteralPath ($installerFiles + $installerChecksums) -DestinationPath (Join-Path $out 'Apple-TV-Native-V2-Installer.zip')
+& (Join-Path $root 'tools/Assert-PublicDriverArtifacts.ps1') -Path @($out)

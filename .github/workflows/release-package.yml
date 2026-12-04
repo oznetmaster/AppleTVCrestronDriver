@@ -16,6 +16,13 @@ on:
       public_version:
         description: Three-part public patch version for the shared release path
         type: string
+      release_product:
+        description: Driver release line
+        type: choice
+        options:
+          - legacy
+          - native-v2
+        default: legacy
       prepared_manifest_sha256:
         description: SHA-256 of reviewed ReleasePackages.json on the draft tagged release; publish its tested packages without rebuilding
         required: false
@@ -59,7 +66,7 @@ concurrency:
 
 jobs:
   build-and-upload-package:
-    if: ${{ inputs.standard_release != true && ((github.event_name == 'workflow_dispatch' && inputs.prepared_manifest_sha256 == '') || (github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v') && !contains(github.event.release.body, '<!-- prepared-packages-published -->'))) }}
+    if: ${{ inputs.release_product != 'native-v2' && inputs.standard_release != true && ((github.event_name == 'workflow_dispatch' && inputs.prepared_manifest_sha256 == '') || (github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v') && !contains(github.event.release.body, '<!-- prepared-packages-published -->'))) }}
     runs-on: windows-latest
     env:
       MANIFESTUTIL_VERSION: 27.0.24
@@ -392,7 +399,7 @@ jobs:
             ${{ steps.extension_package.outputs.pkg_path }}
           fail_on_unmatched_files: true
   publish-prepared:
-    if: ${{ inputs.standard_release != true && (github.event_name == 'workflow_dispatch' && inputs.prepared_manifest_sha256 != '') }}
+    if: ${{ inputs.release_product != 'native-v2' && inputs.standard_release != true && (github.event_name == 'workflow_dispatch' && inputs.prepared_manifest_sha256 != '') }}
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
@@ -453,7 +460,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'GitHub release publication failed.' }
 
   build:
-    if: inputs.standard_release == true && inputs.artifact_run_id == ''
+    if: (inputs.standard_release == true || inputs.release_product == 'native-v2') && inputs.artifact_run_id == ''
     runs-on: windows-latest
     timeout-minutes: 45
     permissions:
@@ -473,13 +480,35 @@ jobs:
       - name: Install pinned merge tool
         shell: pwsh
         run: dotnet tool install --global dotnet-ilrepack --version 2.0.45
-      - uses: oznetmaster/BuildAutomation/.github/actions/release-prepare@d0973220540fa9a04e614d7f2a3f5e12e531b680
+      - uses: oznetmaster/BuildAutomation/.github/actions/release-prepare@3a4817a99cb6ff72d001ecc5badb218f1217f5b0
         with:
           version: ${{ inputs.public_version }}
+          config: ${{ inputs.release_product == 'native-v2' && 'build/native-v2-release.json' || 'build/release.json' }}
       - name: Verify shared validation policy
+        if: inputs.release_product != 'native-v2'
         uses: oznetmaster/CrestronHomeNUnit/.github/actions/release-validation@2ae8197c6685099c2133e7bb962d1f3568aae9c3
         with:
           required-checks: ${{ vars.RELEASE_REQUIRED_CHECKS }}
+          hosted-workflows: '["tests.yml","workflow-discovery.yml"]'
+          skip-desktop-checks: ${{ inputs.skip_desktop_checks }}
+          desktop-skip-reason: ${{ inputs.desktop_skip_reason }}
+          skip-hardware-checks: ${{ inputs.skip_hardware_checks }}
+          hardware-skip-reason: ${{ inputs.hardware_skip_reason }}
+          validation-commit: ${{ inputs.validation_commit }}
+      - name: Require the Native V2 processor check
+        if: inputs.release_product == 'native-v2' && inputs.skip_hardware_checks != true
+        shell: pwsh
+        env:
+          NATIVE_V2_CHECKS: ${{ vars.NATIVE_V2_RELEASE_REQUIRED_CHECKS }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:NATIVE_V2_CHECKS)) {
+            throw 'Set NATIVE_V2_RELEASE_REQUIRED_CHECKS to the Native V2 processor validation check.'
+          }
+      - name: Verify Native V2 validation policy
+        if: inputs.release_product == 'native-v2'
+        uses: oznetmaster/CrestronHomeNUnit/.github/actions/release-validation@2ae8197c6685099c2133e7bb962d1f3568aae9c3
+        with:
+          required-checks: ${{ vars.NATIVE_V2_RELEASE_REQUIRED_CHECKS }}
           hosted-workflows: '["tests.yml","workflow-discovery.yml"]'
           skip-desktop-checks: ${{ inputs.skip_desktop_checks }}
           desktop-skip-reason: ${{ inputs.desktop_skip_reason }}
@@ -490,13 +519,15 @@ jobs:
         uses: oznetmaster/BuildAutomation@d0973220540fa9a04e614d7f2a3f5e12e531b680
         env:
           RELEASE_VERSION: ${{ inputs.public_version }}
+          RELEASE_PRODUCT: ${{ inputs.release_product }}
         with:
           task: release-assets
-      - uses: oznetmaster/BuildAutomation/.github/actions/release-freeze@d0973220540fa9a04e614d7f2a3f5e12e531b680
+      - uses: oznetmaster/BuildAutomation/.github/actions/release-freeze@3a4817a99cb6ff72d001ecc5badb218f1217f5b0
         with:
           version: ${{ inputs.public_version }}
+          config: ${{ inputs.release_product == 'native-v2' && 'build/native-v2-release.json' || 'build/release.json' }}
   standard-publish:
-    if: inputs.standard_release == true && inputs.artifact_run_id == ''
+    if: (inputs.standard_release == true || inputs.release_product == 'native-v2') && inputs.artifact_run_id == ''
     needs: build
     runs-on: windows-latest
     timeout-minutes: 30
@@ -513,11 +544,12 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
-      - uses: oznetmaster/BuildAutomation/.github/actions/release-publish@d0973220540fa9a04e614d7f2a3f5e12e531b680
+      - uses: oznetmaster/BuildAutomation/.github/actions/release-publish@3a4817a99cb6ff72d001ecc5badb218f1217f5b0
         with:
           version: ${{ inputs.public_version }}
+          config: ${{ inputs.release_product == 'native-v2' && 'build/native-v2-release.json' || 'build/release.json' }}
   recover-frozen:
-    if: inputs.standard_release == true && inputs.artifact_run_id != ''
+    if: (inputs.standard_release == true || inputs.release_product == 'native-v2') && inputs.artifact_run_id != ''
     runs-on: windows-latest
     timeout-minutes: 30
 
@@ -533,8 +565,9 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
-      - uses: oznetmaster/BuildAutomation/.github/actions/release-publish@d0973220540fa9a04e614d7f2a3f5e12e531b680
+      - uses: oznetmaster/BuildAutomation/.github/actions/release-publish@3a4817a99cb6ff72d001ecc5badb218f1217f5b0
         with:
           version: ${{ inputs.public_version }}
+          config: ${{ inputs.release_product == 'native-v2' && 'build/native-v2-release.json' || 'build/release.json' }}
           source-run-id: ${{ inputs.artifact_run_id }}
           source-commit: ${{ inputs.source_commit }}

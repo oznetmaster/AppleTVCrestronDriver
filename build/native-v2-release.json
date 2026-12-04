@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "name": "Apple TV Native V2",
+  "tagPrefix": "native-v2-v",
+  "makeLatest": false,
+  "versionFile": "build/NativeV2ReleaseVersion.props",
+  "versionXPath": "/Project/PropertyGroup/Version",
+  "notesFile": "release-notes/native-v2-v{version}.md",
+  "packages": [
+    {
+      "id": "CrestronHomeDriver.Apple.AppleTVNativeV2",
+      "project": "AppleTVCrestronNativeVideoDriver/AppleTVCrestronNativeVideoDriver.csproj",
+      "assembly": "AppleTVCrestronNativeVideoDriver",
+      "frameworks": [],
+      "symbols": false
+    }
+  ],
+  "applications": [],
+  "documents": [
+    "AppleTVCrestronNativeVideoDriver/HELP.md",
+    "AppleTVCrestronNativeVideoDriver/THIRD-PARTY-NOTICES.txt",
+    "LICENSE"
+  ],
+  "rawLibraries": false,
+  "libraryArchive": false
+}

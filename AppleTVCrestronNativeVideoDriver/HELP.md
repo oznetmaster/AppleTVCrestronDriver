@@ -4,7 +4,7 @@
 
 ## Install and pair
 
-1. Import the beta to your Crestron Home processor. Use the [Windows installer](#windows-installer) or upload `AppleTVCrestronNativeVideoDriver.pkg` by SFTP to `/user/ThirdPartyDrivers/Import`. [Crestron sideloading guide](https://docs.crestron.com/en-us/8525/Content/CP4R/Appendix/Third-Party-Drivers/Load-Crestron-Drivers.htm)
+1. Import the driver to your Crestron Home processor. Use the [Windows installer](#windows-installer) or upload `AppleTVCrestronNativeVideoDriver.pkg` by SFTP to `/user/ThirdPartyDrivers/Import`. [Crestron sideloading guide](https://docs.crestron.com/en-us/8525/Content/CP4R/Appendix/Third-Party-Drivers/Load-Crestron-Drivers.htm)
 2. In Configure Pro, open **Devices**, add **Apple TV Native V2 Lab** to the room and open its configuration. Keep the Apple TV awake and on the same local network as the processor.
 3. Enter the Apple TV's advertised name as **Apple TV Name**. You can find the name under **Settings → AirPlay and Apple Home → Name** or **Settings → General → About → Name**, depending on the tvOS version. The display name in Crestron Home is set separately.
 4. If a matching pairing is available, the driver can connect using it. For first-time pairing, when the code field appears, submit it blank. Enter the four-digit code displayed by the Apple TV, then submit again. If the code disappears, clear the field and submit it blank to request a fresh code.
@@ -12,7 +12,7 @@
 
 ## Windows installer
 
-1. Extract `Apple-TV-Native-V2-Beta-Installer.zip`. Compare the executable's SHA-256 with the included `SHA256SUMS.txt`, then open `Apple-TV-Native-V2-Beta-Installer.exe`. The unsigned executable contains the beta driver.
+1. Extract the Windows installer ZIP for your release. Compare the executable's SHA-256 with the included `SHA256SUMS.txt`, then open the executable. The unsigned executable contains the driver for that release.
 2. Enter the Crestron Home processor address and its local login. Select **Upload driver** and compare the displayed SSH fingerprint with the trusted fingerprint for that processor before you confirm.
 3. After the checksum-verified upload, return to Configure Pro to add **Apple TV Native V2 Lab** or update an existing Native V2 instance. An existing V1 installation needs the [migration steps](#migrate-from-v1).
 
@@ -41,7 +41,7 @@ Each installed app has its own command. The driver refreshes the list when it co
 
 ## Migrate from V1
 
-Treat the beta as a new Home device. The migration steps below are intended for installers. The pairing handoff from V1.5.1 and the HDMI route were verified in a single-room lab. Existing programming and rollback should be checked against each installation's backup.
+Add Native V2 as a new Home device when migrating from V1. The pairing handoff from V1.5.1 and the HDMI route were verified in a single-room lab. Existing programming and rollback should be checked against each installation's backup.
 
 1. Back up the Home configuration and retain the released legacy packages. Record the Apple TV name used in V1, the HDMI route, allowed and default sources, media scenes, Quick Actions and any remote button assignments that target either legacy device.
 2. Stop the old **Apple TV Companion** Video Server before configuring Native V2. If Configure Pro can disable that instance, keep it available for rollback. If it requires removal, use the Home backup from step 1 and complete any required processor reboot before starting Native V2. Run one controller at a time with that pairing.

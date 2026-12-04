@@ -31,7 +31,7 @@ internal static class Program
             if (args.Length == 2 && (args[0] == "--verify" || args[0] == "--self-test"))
                 File.WriteAllText (args[1], error.ToString ());
             else if (args.Length != 0) Console.Error.WriteLine (error.Message);
-            else MessageBox.Show (error.Message, "Apple TV Native V2 beta", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            else MessageBox.Show (error.Message, "Apple TV Native V2", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 1;
             }
         }
@@ -89,7 +89,7 @@ internal sealed class UploadForm : Form
     public UploadForm (Payload payload)
         {
         _payload = payload;
-        Text = "Apple TV Native V2 beta installer";
+        Text = payload.Metadata.DisplayName + " installer";
         Font = new Font ("Segoe UI", 10);
         AutoScaleMode = AutoScaleMode.Dpi;
         ClientSize = new Size (680, 620);
@@ -105,7 +105,7 @@ internal sealed class UploadForm : Form
             layout.Controls.Add (c, 0, row);
             layout.SetColumnSpan (c, 2);
             }
-        Wide (new Label { Text = "Apple TV Native V2 beta", Font = new Font (Font, FontStyle.Bold) }, 0, 34);
+        Wide (new Label { Text = payload.Metadata.DisplayName, Font = new Font (Font, FontStyle.Bold) }, 0, 34);
         Wide (new Label { Text = payload.Metadata.Model + "  |  Version " + payload.Metadata.Version }, 1, 32);
         Wide (new Label { Text = "Requires Crestron Home OS 4.013.0176 Early Access or later.\r\nUpload here, then finish setup in Configure Pro." }, 2, 62);
         void Field (string label, Control control, int row)

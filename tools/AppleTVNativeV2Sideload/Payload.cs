@@ -17,6 +17,7 @@ internal sealed class PayloadMetadata
     public string DriverId { get; set; } = "";
     public string Version { get; set; } = "";
     public string Sha256 { get; set; } = "";
+    public string DisplayName { get; set; } = "Apple TV Native V2";
     }
 
 internal sealed class Payload
