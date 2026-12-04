@@ -10,7 +10,8 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $name = if ($Simulation) { 'AppleTVCrestronNativeVideoSimulation' } elseif ($PairVerify) { 'AppleTVCrestronNativeVideoPairVerify' } else { 'AppleTVCrestronNativeVideoDriver' }
-$sourceManifest = Join-Path $PSScriptRoot "$name.json"
+$manifestName = if ($Simulation -or $PairVerify) { "$name.json" } else { 'AppleTVCrestronDriverV2.json' }
+$sourceManifest = Join-Path $PSScriptRoot $manifestName
 $general = (Get-Content -LiteralPath $sourceManifest -Raw | ConvertFrom-Json).GeneralInformation
 $model = $general.BaseModel
 $version = $general.DriverVersion
@@ -33,7 +34,7 @@ if ($ReleaseVersion) {
     $stamped | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $generatedManifest -Encoding utf8NoBOM
     $versionArgs = @("-p:NativeVideoManifest=$generatedManifest", "-p:Version=$ReleaseVersion")
 }
-dotnet build (Join-Path $PSScriptRoot 'AppleTVCrestronNativeVideoDriver.csproj') -c Release --no-incremental @restoreOption @versionArgs "-p:LabSimulation=$($Simulation.IsPresent)" "-p:LabPairVerify=$($PairVerify.IsPresent)"
+dotnet build (Join-Path $PSScriptRoot 'AppleTVCrestronDriverV2.csproj') -c Release --no-incremental @restoreOption @versionArgs "-p:LabSimulation=$($Simulation.IsPresent)" "-p:LabPairVerify=$($PairVerify.IsPresent)"
 if ($LASTEXITCODE) { throw 'Native Video Server compile failed.' }
 
 $input = Join-Path $bin "$name.dll"

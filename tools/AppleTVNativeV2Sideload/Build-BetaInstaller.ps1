@@ -3,12 +3,12 @@
 param(
     [Parameter(Mandatory)][string]$PackagePath,
     [Parameter(Mandatory)][string]$OutputDirectory,
-    [string]$DeliveryManifestPath = (Join-Path $PSScriptRoot '../../AppleTVCrestronNativeVideoDriver/crestron-driver-package.json'),
+    [string]$DeliveryManifestPath = (Join-Path $PSScriptRoot '../../AppleTVCrestronDriverV2/crestron-driver-package.json'),
     [switch]$NoRestore
 )
 
 $ErrorActionPreference = 'Stop'
-$release = Join-Path $PSScriptRoot '../../AppleTVCrestronNativeVideoDriver'
+$release = Join-Path $PSScriptRoot '../../AppleTVCrestronDriverV2'
 $manifest = Get-Content -LiteralPath $DeliveryManifestPath -Raw | ConvertFrom-Json
 $package = Get-Item -LiteralPath $PackagePath
 if ($package.Name -cne $manifest.payloadFile -or

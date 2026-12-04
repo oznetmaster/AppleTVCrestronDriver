@@ -3,9 +3,10 @@
     <TargetFramework>net472</TargetFramework>
     <LangVersion>latest</LangVersion>
     <IsPackable>false</IsPackable>
+    <AssemblyName>AppleTVCrestronNativeVideoDriver</AssemblyName>
     <DefineConstants>$(DefineConstants);NATIVE_VIDEO_SERVER</DefineConstants>
     <RootNamespace>AppleTV.CrestronDriver.Extension</RootNamespace>
-    <NativeVideoManifest Condition="'$(NativeVideoManifest)' == ''">AppleTVCrestronNativeVideoDriver.json</NativeVideoManifest>
+    <NativeVideoManifest Condition="'$(NativeVideoManifest)' == ''">AppleTVCrestronDriverV2.json</NativeVideoManifest>
   </PropertyGroup>
   <PropertyGroup Condition="'$(LabSimulation)' == 'true'">
     <AssemblyName>AppleTVCrestronNativeVideoSimulation</AssemblyName>

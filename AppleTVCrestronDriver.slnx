@@ -12,7 +12,7 @@
   <Project Path="AppleTVCrestronDriver.WorkflowTests/AppleTVCrestronDriver.WorkflowTests.csproj" />
   <Project Path="AppleTVCrestronDriver/AppleTVCrestronDriver.csproj" />
   <Project Path="AppleTVCrestronExtensionDriver/AppleTVCrestronExtensionDriver.csproj" />
-  <Project Path="AppleTVCrestronNativeVideoDriver/AppleTVCrestronNativeVideoDriver.csproj" />
+  <Project Path="AppleTVCrestronDriverV2/AppleTVCrestronDriverV2.csproj" />
   <Project Path="AppleTVCrestronDriver.ProcessorTests/AppleTVCrestronDriver.ProcessorTests.csproj" />
   <Project Path="AppleTVCrestronDriver.Lifecycle.Tests/AppleTVCrestronDriver.Lifecycle.Tests.csproj" />
 </Solution>

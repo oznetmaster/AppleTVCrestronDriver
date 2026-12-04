@@ -9,7 +9,7 @@
   "packages": [
     {
       "id": "CrestronHomeDriver.Apple.AppleTVNativeV2",
-      "project": "AppleTVCrestronNativeVideoDriver/AppleTVCrestronNativeVideoDriver.csproj",
+      "project": "AppleTVCrestronDriverV2/AppleTVCrestronDriverV2.csproj",
       "assembly": "AppleTVCrestronNativeVideoDriver",
       "frameworks": [],
       "symbols": false
@@ -17,8 +17,8 @@
   ],
   "applications": [],
   "documents": [
-    "AppleTVCrestronNativeVideoDriver/HELP.md",
-    "AppleTVCrestronNativeVideoDriver/THIRD-PARTY-NOTICES.txt",
+    "AppleTVCrestronDriverV2/HELP.md",
+    "AppleTVCrestronDriverV2/THIRD-PARTY-NOTICES.txt",
     "LICENSE"
   ],
   "rawLibraries": false,
