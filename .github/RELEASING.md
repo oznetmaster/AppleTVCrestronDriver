@@ -35,4 +35,6 @@ Use these [NuGet Trusted Publishing settings](https://www.nuget.org/account/trus
 | Scope | **Push new packages and package versions** |
 | Package glob pattern | `AppleTVCrestronDriverV2` |
 
+The pattern matches the NuGet package ID. The legacy packages keep their own IDs, `CrestronHomeDriver.Apple.AppleTV` and `CrestronHomeDriver.Apple.AppleTVExtension`, and use the `release-package.yml` workflow.
+
 Once the policy is active, enable **publish** to distribute the verified package.
