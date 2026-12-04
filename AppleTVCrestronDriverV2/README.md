@@ -1,6 +1,6 @@
 # AppleTVCrestronDriverV2 for Crestron Home
 
-Native V2 registers Apple TV as a Video Server in Crestron Home's media system. It combines a selectable HDMI source, navigation, playback controls, a touch panel app launcher and one programmable launch command per installed app.
+AppleTVCrestronDriverV2 is an Apple TV Entity V2 driver for Crestron Home that combines Apple TV control and media control in one device. It registers a selectable HDMI source and provides navigation, playback controls, a touch panel app launcher and one programmable launch command per installed app.
 
 **Requires Crestron Home OS 4.013.0176 Early Access or later.** The beta was tested on build 4.013.0176. Older firmware is unsupported.
 

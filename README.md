@@ -2,7 +2,7 @@
 
 ## Current prerelease
 
-AppleTVCrestronDriverV2 is the combined Apple TV driver for Crestron Home. The current GitHub prerelease requires **Crestron Home OS 4.013.0176 Early Access or later**.
+AppleTVCrestronDriverV2 is an Apple TV Entity V2 driver for Crestron Home that combines Apple TV control and media control in one device. The current GitHub prerelease requires **Crestron Home OS 4.013.0176 Early Access or later**.
 
 [Download the prerelease](https://github.com/oznetmaster/AppleTVCrestronDriver/releases/tag/native-v2-v0.1.0-beta.2) · [Browse the V2 source code](AppleTVCrestronDriverV2/) · [Installation and migration guide](AppleTVCrestronDriverV2/HELP.md)
 
