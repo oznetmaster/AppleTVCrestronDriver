@@ -10,6 +10,8 @@ AppleTVCrestronDriverV2 is an Apple TV Entity V2 driver for Crestron Home that c
 
 To install through [Crestron Home Driver Feed Installer 1.1.0](https://github.com/oznetmaster/Crestron-Home-Driver-Feed-Installer/releases/tag/v1.1.0), save the [beta.3 NuGet package](https://github.com/oznetmaster/AppleTVCrestronDriver/releases/download/native-v2-v0.1.0-beta.3/CrestronHomeDriver.Apple.AppleTVNativeV2.0.1.0-beta.3.nupkg) in a folder and enter that folder as **Feed URL**. Select **Include prerelease**, then search for `CrestronHomeDriver.Apple.AppleTVNativeV2`.
 
+Starting with beta.4, the NuGet package ID is `AppleTVCrestronDriverV2`. Once it is available from the public feed, leave **Feed URL** on NuGet.org, select **Include prerelease**, and search for that ID.
+
 ## Legacy GitHub/NuGet release: 1.5.1
 
 [Download 1.5.1](https://github.com/oznetmaster/AppleTVCrestronDriver/releases/tag/v1.5.1) or use the matching NuGet driver distribution. This patch includes the audited dependency and lifecycle corrections; see [release notes](RELEASE-NOTES.md). Existing configuration and pairing formats are retained. Crestron catalog/submission versions below retain their separate attribution.

@@ -18,8 +18,21 @@ Processor ownership uses the processor-resident shared lease protocol across coo
 
 Published changelog headings use inline version links to the verified GitHub release. Keep Unreleased as plain text, preserve entry dates and text, and leave versions without a corresponding GitHub release as plain headings.
 
-## Native V2 prerelease feed
+## AppleTVCrestronDriverV2 prerelease feed
 
-The **Publish Native V2 prerelease to NuGet** workflow verifies the frozen wrapper from a public Native V2 GitHub beta. Run it from the default branch with the published beta version and the full commit behind its tag. The workflow can verify the assets with **publish** off.
+The **AppleTVCrestronDriverV2** workflow verifies the frozen NuGet package from a public GitHub prerelease. Run it from the default branch with the published beta version and the full commit behind its tag. Run with **publish** off to verify the assets before publishing.
 
-Authorize `publish-native-v2-prerelease.yml` in NuGet Trusted Publishing for `oznetmaster/AppleTVCrestronDriver`, using no environment binding and the exact package pattern `CrestronHomeDriver.Apple.AppleTVNativeV2`. Select **Push new packages and package versions** for the first release. Once the policy is active, enable **publish** on the verified workflow to distribute the reviewed version.
+Use these [NuGet Trusted Publishing settings](https://www.nuget.org/account/trustedpublishing) for the first release under the `AppleTVCrestronDriverV2` package ID.
+
+| Setting | Value |
+| --- | --- |
+| Policy name | `AppleTVCrestronDriverV2` |
+| Package owner | `oznetmaster` |
+| Repository owner | `oznetmaster` |
+| Repository | `AppleTVCrestronDriver` |
+| Workflow file | `AppleTVCrestronDriverV2.yml` |
+| Environment | Leave blank |
+| Scope | **Push new packages and package versions** |
+| Package glob pattern | `AppleTVCrestronDriverV2` |
+
+Once the policy is active, enable **publish** to distribute the verified package.

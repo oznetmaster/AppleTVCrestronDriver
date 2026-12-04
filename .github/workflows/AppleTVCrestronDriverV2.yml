@@ -1,10 +1,10 @@
-name: Publish Native V2 prerelease to NuGet
+name: AppleTVCrestronDriverV2
 
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: Published Native V2 beta version
+        description: Published AppleTVCrestronDriverV2 beta version
         required: true
         type: string
       source_commit:

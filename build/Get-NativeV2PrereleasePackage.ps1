@@ -13,7 +13,7 @@ $remote = @(git ls-remote "https://github.com/$env:GITHUB_REPOSITORY.git" "refs/
 if ($LASTEXITCODE -ne 0 -or $remote.Count -notin 1,2) { throw 'The public prerelease tag could not be resolved.' }
 $tagSha = if ($remote.Count -eq 2) { ($remote | Where-Object { $_.EndsWith("refs/tags/$tag^{}") }).Split()[0] } else { $remote[0].Split()[0] }
 if ($tagSha -cne $SourceCommit) { throw 'The public tag does not match the reviewed source commit.' }
-$id = 'CrestronHomeDriver.Apple.AppleTVNativeV2'
+$id = 'AppleTVCrestronDriverV2'
 $payloadName = 'AppleTVCrestronNativeVideoDriver.pkg'
 $packageName = "$id.$Version.nupkg"
 $releaseJson = gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/$tag"
