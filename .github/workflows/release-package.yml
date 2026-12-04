@@ -14,15 +14,14 @@ on:
         type: boolean
         default: false
       public_version:
-        description: Public version. Use a three-part stable version or the full Native V2 beta version.
+        description: Three-part public patch version for the shared release path
         type: string
       release_product:
-        description: Driver release line or publish a frozen Native V2 prerelease to NuGet
+        description: Driver release line
         type: choice
         options:
           - legacy
           - native-v2
-          - native-v2-prerelease
         default: legacy
       prepared_manifest_sha256:
         description: SHA-256 of reviewed ReleasePackages.json on the draft tagged release; publish its tested packages without rebuilding
@@ -67,7 +66,7 @@ concurrency:
 
 jobs:
   build-and-upload-package:
-    if: ${{ !startsWith(inputs.release_product, 'native-v2') && inputs.standard_release != true && ((github.event_name == 'workflow_dispatch' && inputs.prepared_manifest_sha256 == '') || (github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v') && !contains(github.event.release.body, '<!-- prepared-packages-published -->'))) }}
+    if: ${{ inputs.release_product != 'native-v2' && inputs.standard_release != true && ((github.event_name == 'workflow_dispatch' && inputs.prepared_manifest_sha256 == '') || (github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v') && !contains(github.event.release.body, '<!-- prepared-packages-published -->'))) }}
     runs-on: windows-latest
     env:
       MANIFESTUTIL_VERSION: 27.0.24
@@ -400,7 +399,7 @@ jobs:
             ${{ steps.extension_package.outputs.pkg_path }}
           fail_on_unmatched_files: true
   publish-prepared:
-    if: ${{ !startsWith(inputs.release_product, 'native-v2') && inputs.standard_release != true && (github.event_name == 'workflow_dispatch' && inputs.prepared_manifest_sha256 != '') }}
+    if: ${{ inputs.release_product != 'native-v2' && inputs.standard_release != true && (github.event_name == 'workflow_dispatch' && inputs.prepared_manifest_sha256 != '') }}
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
@@ -461,7 +460,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'GitHub release publication failed.' }
 
   build:
-    if: inputs.release_product != 'native-v2-prerelease' && (inputs.standard_release == true || inputs.release_product == 'native-v2') && inputs.artifact_run_id == ''
+    if: (inputs.standard_release == true || inputs.release_product == 'native-v2') && inputs.artifact_run_id == ''
     runs-on: windows-latest
     timeout-minutes: 45
     permissions:
@@ -528,7 +527,7 @@ jobs:
           version: ${{ inputs.public_version }}
           config: ${{ inputs.release_product == 'native-v2' && 'build/native-v2-release.json' || 'build/release.json' }}
   standard-publish:
-    if: inputs.release_product != 'native-v2-prerelease' && (inputs.standard_release == true || inputs.release_product == 'native-v2') && inputs.artifact_run_id == ''
+    if: (inputs.standard_release == true || inputs.release_product == 'native-v2') && inputs.artifact_run_id == ''
     needs: build
     runs-on: windows-latest
     timeout-minutes: 30
@@ -550,7 +549,7 @@ jobs:
           version: ${{ inputs.public_version }}
           config: ${{ inputs.release_product == 'native-v2' && 'build/native-v2-release.json' || 'build/release.json' }}
   recover-frozen:
-    if: inputs.release_product != 'native-v2-prerelease' && (inputs.standard_release == true || inputs.release_product == 'native-v2') && inputs.artifact_run_id != ''
+    if: (inputs.standard_release == true || inputs.release_product == 'native-v2') && inputs.artifact_run_id != ''
     runs-on: windows-latest
     timeout-minutes: 30
 
@@ -572,35 +571,3 @@ jobs:
           config: ${{ inputs.release_product == 'native-v2' && 'build/native-v2-release.json' || 'build/release.json' }}
           source-run-id: ${{ inputs.artifact_run_id }}
           source-commit: ${{ inputs.source_commit }}
-
-  publish-native-v2-prerelease:
-    if: github.event_name == 'workflow_dispatch' && inputs.release_product == 'native-v2-prerelease'
-    runs-on: windows-latest
-    timeout-minutes: 15
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Verify the public prerelease package
-        id: package
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_VERSION: ${{ inputs.public_version }}
-        run: ./build/Get-NativeV2PrereleasePackage.ps1
-      - name: Authenticate to NuGet
-        id: nuget
-        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841
-        with:
-          user: oznetmaster
-      - name: Publish the exact verified NuGet wrapper
-        shell: pwsh
-        env:
-          PACKAGE_PATH: ${{ steps.package.outputs.path }}
-          NUGET_API_KEY: ${{ steps.nuget.outputs.NUGET_API_KEY }}
-        run: |
-          dotnet nuget push $env:PACKAGE_PATH --api-key $env:NUGET_API_KEY --source https://api.nuget.org/v3/index.json --no-symbols
-          if ($LASTEXITCODE -ne 0) { throw 'NuGet did not accept the prerelease.' }
