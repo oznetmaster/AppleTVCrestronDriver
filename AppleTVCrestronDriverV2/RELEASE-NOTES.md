@@ -1,4 +1,6 @@
-# AppleTVCrestronDriverV2 0.1.0-beta.2
+# AppleTVCrestronDriverV2 0.1.0-beta.3
+
+Beta.3 packages the same processor-tested driver build as beta.2. The NuGet wrapper includes the root `crestron-driver-package.json` installer manifest, the payload SHA-256, the package README, and the installation and migration guide. Use **Include prerelease** in Crestron Home Driver Feed Installer 1.1.0 or later.
 
 **Requires Crestron Home OS 4.013.0176 Early Access or later.** Build 4.013.0176 is the tested baseline. Driver build `0.0.001.0020` uses **AppleTVCrestronDriverV2** as its model in Configure Pro. The driver GUID, pairing store and device configuration schema carry over from beta.1. An existing room name is a separate setting in Crestron Home.
 
@@ -25,4 +27,4 @@ The development processor on Home OS 4.013.0176 catalogued build `0.0.001.0020` 
 - Native Now Playing artwork, title and timing are outside this beta. The TSR-310 supports app shortcuts through Quick Actions. The built-in app picker was verified on the touch panel.
 - Automatic display power and HDMI input changes depend on the installed Crestron routing and display equipment.
 - Migration coverage is one room and one Apple TV. Retargeting existing Quick Actions, rollback to a legacy installation and app install/removal refresh in Configure Pro remain open hardware checks.
-- The current Driver Feed Installer searches stable NuGet packages. The Windows uploader ZIP and standalone `.pkg` provide the install paths for this beta.
+- The Windows uploader ZIP and standalone `.pkg` are also available for direct installation.

@@ -4,6 +4,8 @@ param(
     [Parameter(Mandatory)][string]$Version,
     [string]$ManifestUtilPath,
     [string]$CecilPath,
+    [string]$ArtifactsDirectory,
+    [string]$FrozenPackagePath,
     [switch]$Prerelease
 )
 
@@ -22,28 +24,51 @@ $project = Get-Item -LiteralPath (Join-Path $root $spec.project)
 $projectDirectory = $project.DirectoryName
 $notesPath = if ($Prerelease) { Join-Path $projectDirectory 'RELEASE-NOTES.md' } else { Join-Path $root $config.notesFile.Replace('{version}', $Version) }
 $notes = Get-Item -LiteralPath $notesPath
-$scratch = Join-Path $root 'artifacts/native-v2-stage'
-$out = Join-Path $root 'artifacts/release'
+$artifacts = if ($ArtifactsDirectory) { [IO.Path]::GetFullPath($ArtifactsDirectory) } else { Join-Path $root 'artifacts' }
+$scratch = Join-Path $artifacts 'native-v2-stage'
+$out = Join-Path $artifacts 'release'
 if ((Test-Path -LiteralPath $scratch) -or (Test-Path -LiteralPath $out)) {
     throw 'Stage in a clean checkout to keep existing release artifacts intact.'
 }
 $null = New-Item -ItemType Directory -Path $scratch, $out
 
-if (!$ManifestUtilPath) {
-    $sdkPackage = 'crestron.devicedrivers.manifestutil'
-    $sdkVersion = '29.0.10'
-    $archive = Join-Path $scratch 'ManifestUtil.nupkg'
-    Invoke-WebRequest "https://api.nuget.org/v3-flatcontainer/$sdkPackage/$sdkVersion/$sdkPackage.$sdkVersion.nupkg" -OutFile $archive
-    $toolDirectory = Join-Path $scratch 'ManifestUtil'
-    [IO.Compression.ZipFile]::ExtractToDirectory($archive, $toolDirectory)
-    $ManifestUtilPath = Join-Path $toolDirectory 'tools/net8.0/any/ManifestUtil.dll'
+$delivery = Get-Content -LiteralPath (Join-Path $projectDirectory 'crestron-driver-package.json') -Raw | ConvertFrom-Json -AsHashtable
+if ($FrozenPackagePath) {
+    $payload = Get-Item -LiteralPath $FrozenPackagePath
+    if (!$Prerelease -or $delivery.packageVersion -cne $Version -or $payload.Name -cne $delivery.payloadFile -or
+        (Get-FileHash -LiteralPath $payload.FullName).Hash -ine $delivery.payloadSha256) {
+        throw 'A packaging-only prerelease requires the exact driver package specified in the maintained delivery manifest.'
+    }
+    $zip = [IO.Compression.ZipFile]::OpenRead($payload.FullName)
+    try {
+        $entry = $zip.GetEntry("$($spec.assembly).dat")
+        if (!$entry) { throw 'Frozen package is missing its Crestron manifest.' }
+        $reader = [IO.StreamReader]::new($entry.Open())
+        try { $manifest = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
+    } finally { $zip.Dispose() }
+    if ($manifest.baseModel -cne $delivery.driverModel -or $manifest.driverId -ine $delivery.driverId -or
+        $manifest.driverVersion -cne $delivery.driverVersion -or $manifest.sdkVersion -cne '29.0000.0000') {
+        throw 'Frozen package model, driver ID, version or SDK differs from the reviewed delivery manifest.'
+    }
+    $receipt = @{ Package = $payload.FullName; Sha256 = $delivery.payloadSha256; Guid = $manifest.driverId; Model = $manifest.baseModel; Version = $manifest.driverVersion }
+    dotnet restore $project.FullName
+    if ($LASTEXITCODE -ne 0) { throw 'Native V2 wrapper restore failed.' }
+} else {
+    if (!$ManifestUtilPath) {
+        $sdkPackage = 'crestron.devicedrivers.manifestutil'
+        $sdkVersion = '29.0.10'
+        $archive = Join-Path $scratch 'ManifestUtil.nupkg'
+        Invoke-WebRequest "https://api.nuget.org/v3-flatcontainer/$sdkPackage/$sdkVersion/$sdkPackage.$sdkVersion.nupkg" -OutFile $archive
+        $toolDirectory = Join-Path $scratch 'ManifestUtil'
+        [IO.Compression.ZipFile]::ExtractToDirectory($archive, $toolDirectory)
+        $ManifestUtilPath = Join-Path $toolDirectory 'tools/net8.0/any/ManifestUtil.dll'
+    }
+    $nativeOutput = Join-Path $scratch 'driver'
+    $buildArgs = @{ OutputDirectory = $nativeOutput; ManifestUtilPath = (Get-Item -LiteralPath $ManifestUtilPath).FullName; CecilPath = $CecilPath }
+    if (!$Prerelease) { $buildArgs.ReleaseVersion = $Version }
+    & (Join-Path $projectDirectory 'Build-LabPackage.ps1') @buildArgs
+    $receipt = Get-Content -LiteralPath (Join-Path $nativeOutput 'Candidate.json') -Raw | ConvertFrom-Json
 }
-$ManifestUtilPath = (Get-Item -LiteralPath $ManifestUtilPath).FullName
-$nativeOutput = Join-Path $scratch 'driver'
-$buildArgs = @{ OutputDirectory = $nativeOutput; ManifestUtilPath = $ManifestUtilPath; CecilPath = $CecilPath }
-if (!$Prerelease) { $buildArgs.ReleaseVersion = $Version }
-& (Join-Path $projectDirectory 'Build-LabPackage.ps1') @buildArgs
-$receipt = Get-Content -LiteralPath (Join-Path $nativeOutput 'Candidate.json') -Raw | ConvertFrom-Json
 $payload = Get-Item -LiteralPath $receipt.Package
 $payloadHash = (Get-FileHash -LiteralPath $payload.FullName).Hash.ToLowerInvariant()
 if ($payloadHash -cne $receipt.Sha256 -or (!$Prerelease -and [version]$receipt.Version -ne [version]"$Version.0")) {
@@ -58,7 +83,6 @@ $changelogDirectory = if ($Prerelease) { $projectDirectory } else { $root }
 Copy-Item -LiteralPath (Join-Path $changelogDirectory 'CHANGELOG.md') -Destination $out
 
 $deliveryPath = Join-Path $out 'crestron-driver-package.json'
-$delivery = Get-Content -LiteralPath (Join-Path $projectDirectory 'crestron-driver-package.json') -Raw | ConvertFrom-Json -AsHashtable
 $delivery.packageId = $spec.id
 $delivery.packageVersion = $Version
 $delivery.displayName = $config.name
@@ -73,7 +97,7 @@ $delivery | ConvertTo-Json | Set-Content -LiteralPath $deliveryPath -Encoding ut
 [xml]$nuspec = Get-Content -LiteralPath (Join-Path $projectDirectory "$($spec.id).nuspec") -Raw
 $nuspec.package.metadata.version = $Version
 $nuspec.package.metadata.title = $delivery.displayName
-$nuspec.package.metadata.readme = 'HELP.md'
+$nuspec.package.metadata.readme = 'README.md'
 $nuspec.package.metadata.description = "Combined Apple TV driver for Crestron Home. Requires Crestron Home OS $($delivery.minimumCrestronHomeOsVersion) $($delivery.minimumCrestronHomeOsChannel) or later."
 $nuspec.package.metadata.releaseNotes = Get-Content -LiteralPath $notes.FullName -Raw
 $nuspec.package.metadata.tags = 'crestron crestron-home driver pkg apple appletv video-server'
@@ -91,7 +115,7 @@ dotnet pack $project.FullName --no-build -c Release --output $out '-p:IsPackable
 if ($LASTEXITCODE -ne 0) { throw 'Native V2 NuGet wrapper packaging failed.' }
 $wrapper = [IO.Compression.ZipFile]::OpenRead((Join-Path $out "$($spec.id).$Version.nupkg"))
 try {
-    foreach ($file in @($payload.Name, 'LICENSE', 'THIRD-PARTY-NOTICES.txt', 'HELP.md', 'crestron-driver-package.json')) {
+    foreach ($file in @($payload.Name, 'LICENSE', 'THIRD-PARTY-NOTICES.txt', 'README.md', 'HELP.md', 'crestron-driver-package.json')) {
         $entry = $wrapper.GetEntry($file)
         if (!$entry) { throw "Native V2 NuGet wrapper is missing $file." }
         $stream = $entry.Open()
@@ -120,3 +144,8 @@ $installerFiles | ForEach-Object {
 } | Set-Content -LiteralPath $installerChecksums -Encoding utf8NoBOM
 Compress-Archive -LiteralPath ($installerFiles + $installerChecksums) -DestinationPath (Join-Path $out "$installerName.zip")
 & (Join-Path $root 'tools/Assert-PublicDriverArtifacts.ps1') -Path @($out)
+if ($Prerelease) {
+    Get-ChildItem -LiteralPath $out -File | Sort-Object Name | ForEach-Object {
+        (Get-FileHash -LiteralPath $_.FullName).Hash.ToLowerInvariant() + '  ' + $_.Name
+    } | Set-Content -LiteralPath (Join-Path $out 'SHA256SUMS.txt') -Encoding utf8NoBOM
+}

@@ -1,5 +1,10 @@
 # AppleTVCrestronDriverV2 changelog
 
+## 0.1.0-beta.3
+
+- Ship a NuGet wrapper with the installer manifest, root README, and verified payload SHA-256 for prerelease discovery in the Driver Feed Installer.
+- Reuse the processor-tested beta.2 driver package, build `0.0.001.0020`, with the **4.013.0176 Early Access or later** firmware requirement.
+
 ## 0.1.0-beta.2
 
 - Use `AppleTVCrestronDriverV2` as the Configure Pro model, the release and installer name, and the name for future Crestron submission.

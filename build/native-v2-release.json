@@ -17,7 +17,9 @@
   ],
   "applications": [],
   "documents": [
+    "AppleTVCrestronDriverV2/README.md",
     "AppleTVCrestronDriverV2/HELP.md",
+    "AppleTVCrestronDriverV2/RELEASE.md",
     "AppleTVCrestronDriverV2/THIRD-PARTY-NOTICES.txt",
     "LICENSE"
   ],

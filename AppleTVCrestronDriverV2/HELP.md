@@ -10,6 +10,10 @@
 4. If a matching pairing is available, the driver can connect using it. For first-time pairing, when the code field appears, submit it blank. Enter the four-digit code displayed by the Apple TV, then submit again. If the code disappears, clear the field and submit it blank to request a fresh code.
 5. After pairing, check that the driver comes online. It keeps the completed pairing on the processor for later connections.
 
+### Use the Driver Feed Installer
+
+Use **Crestron Home Driver Feed Installer** 1.1.0 or later. Select **Include prerelease**, search for `CrestronHomeDriver.Apple.AppleTVNativeV2`, then inspect and upload the selected beta. Point the installer at a feed containing the package or a local folder containing the downloaded `.nupkg`. Finish the setup in Configure Pro using the steps above.
+
 ## Windows installer
 
 1. Extract the Windows installer ZIP for your release. Compare the executable's SHA-256 with the included `SHA256SUMS.txt`, then open the executable. The unsigned executable contains the driver for that release.
