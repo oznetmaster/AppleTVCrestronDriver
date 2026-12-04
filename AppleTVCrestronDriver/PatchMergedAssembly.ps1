@@ -13,7 +13,8 @@ param(
 	[Parameter(Mandatory)][string] $AssemblyPath,
 	[string] $OutputPath = "",
 	[string] $ReferenceAssemblyDirectory = $env:NET472_REFERENCE_ASSEMBLIES,
-	[string] $SdkLibDir = $env:CRESTRON_DRIVER_SDK_LIBRARIES
+	[string] $SdkLibDir = $env:CRESTRON_DRIVER_SDK_LIBRARIES,
+	[string] $CecilPath
 )
 
 if (-not $OutputPath) {
@@ -22,16 +23,18 @@ if (-not $OutputPath) {
 	$OutputPath = [System.IO.Path]::Combine($dir, $stem + "_patched.dll")
 }
 
-$cecilPath = Get-ChildItem "$env:USERPROFILE\.dotnet\tools\.store\dotnet-ilrepack" `
-	-Recurse -Filter "Mono.Cecil.dll" -ErrorAction SilentlyContinue |
-	Select-Object -First 1 -ExpandProperty FullName
+if (-not $CecilPath) {
+	$CecilPath = Get-ChildItem "$env:USERPROFILE\.dotnet\tools\.store\dotnet-ilrepack" `
+		-Recurse -Filter "Mono.Cecil.dll" -ErrorAction SilentlyContinue |
+		Select-Object -First 1 -ExpandProperty FullName
+}
 
-if (-not $cecilPath) {
+if (-not $CecilPath) {
 	Write-Warning "PatchMergedAssembly: Mono.Cecil.dll not found - skipping patch."
 	exit 0
 }
 
-[System.Reflection.Assembly]::LoadFrom($cecilPath) | Out-Null
+[System.Reflection.Assembly]::LoadFrom($CecilPath) | Out-Null
 
 # Crestron Home's Mono sandbox blocks any type whose full name it does not
 # recognise as part of its own BCL.  In a merged net472 assembly, every type

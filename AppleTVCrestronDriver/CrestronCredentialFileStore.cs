@@ -14,19 +14,29 @@ namespace AppleTV.CrestronDriver;
 /// Default <see cref="ICredentialFileStore"/> implementation backed by the real
 /// credential directory on the Crestron control system's filesystem.
 /// </summary>
-internal sealed class CrestronCredentialFileStore (string baseModel) : ICredentialFileStore
+internal sealed class CrestronCredentialFileStore (string baseModel, bool readOnly = false) : ICredentialFileStore
 	{
+	private string CredentialDirectory => SharedStorage.GetCredentialDirectory (baseModel, createIfMissing: !readOnly);
+
 	public IEnumerable<string> EnumerateEntries ()
 		{
-		foreach (string path in Directory.GetFiles (SharedStorage.GetCredentialDirectory (baseModel), "*.json"))
+		string directory = CredentialDirectory;
+		if (readOnly && !Directory.Exists (directory))
+			yield break;
+		foreach (string path in Directory.GetFiles (directory, "*.json"))
 			{
 			yield return Path.GetFileName (path);
 			}
 		}
 
-	public Stream OpenRead (string entryId) => new CrestronStreamAdapter (File.OpenRead (Path.Combine (SharedStorage.GetCredentialDirectory (baseModel), entryId)));
+	public Stream OpenRead (string entryId) => new CrestronStreamAdapter (File.OpenRead (Path.Combine (CredentialDirectory, entryId)));
 
-	public void WriteAtomically (string entryId, byte[] contents) => WriteFileAtomically (Path.Combine (SharedStorage.GetCredentialDirectory (baseModel), entryId), contents);
+	public void WriteAtomically (string entryId, byte[] contents)
+		{
+		if (readOnly)
+			throw new NotSupportedException ("The existing pairing store is read-only.");
+		WriteFileAtomically (Path.Combine (CredentialDirectory, entryId), contents);
+		}
 
 	internal static void WriteFileAtomically (string path, byte[] contents)
 		{

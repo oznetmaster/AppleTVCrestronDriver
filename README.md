@@ -1,6 +1,10 @@
 # AppleTVCrestronDriver
 
-## Current GitHub/NuGet release: 1.5.1
+## Apple TV Native V2 beta
+
+The combined driver provides one HDMI source, Apple TV control and programmable app-launch commands in one Home device. This beta requires **Crestron Home OS 4.013.0176 Early Access or later**. See the [Native V2 README](AppleTVCrestronNativeVideoDriver/README.md), [user help](AppleTVCrestronNativeVideoDriver/HELP.md) and [beta release notes](AppleTVCrestronNativeVideoDriver/RELEASE-NOTES.md).
+
+## Current stable GitHub/NuGet release: 1.5.1
 
 [Download 1.5.1](https://github.com/oznetmaster/AppleTVCrestronDriver/releases/tag/v1.5.1) or use the matching NuGet driver distribution. This patch includes the audited dependency and lifecycle corrections; see [release notes](RELEASE-NOTES.md). Existing configuration and pairing formats are retained. Crestron catalog/submission versions below retain their separate attribution.
 
@@ -18,7 +22,7 @@ A **Crestron Home** Video Server driver that controls an **Apple TV** over its *
 
 ---
 
-> **Two packages, one repository:** This repository hosts two separately installable Crestron Home drivers that are released together under the same version tag: this **Video Server driver** (`CrestronHomeDriver.Apple.AppleTV`), documented below, and a companion **Extension driver** (`CrestronHomeDriver.Apple.AppleTVExtension`) that adds an app-selection and remote-control UI on top of it. Because GitHub only renders one root README, see [AppleTVCrestronExtensionDriver/README.md](AppleTVCrestronExtensionDriver/README.md) for the Extension driver's own installation, configuration, and changelog.
+> **Legacy 1.x packages:** The **V1 Video Server** (`CrestronHomeDriver.Apple.AppleTV`), documented below, and its companion **Extension** (`CrestronHomeDriver.Apple.AppleTVExtension`) are released together under the same 1.x tag. The [companion extension guide](AppleTVCrestronExtensionDriver/README.md) covers its installation, configuration and changelog.
 
 ---
 

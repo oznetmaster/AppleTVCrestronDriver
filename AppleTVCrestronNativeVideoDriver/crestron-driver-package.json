@@ -1,0 +1,20 @@
+{
+  "standardVersion": "1.0",
+  "packageType": "CrestronHomeDriver",
+  "driverPlatform": "Crestron Home",
+  "payloadType": "pkg",
+  "payloadFile": "AppleTVCrestronNativeVideoDriver.pkg",
+  "containsManagedDllPayload": false,
+  "packageId": "CrestronHomeDriver.Apple.AppleTVNativeV2",
+  "packageVersion": "0.1.0-beta.1",
+  "displayName": "Apple TV Native V2 Beta",
+  "vendor": "Apple",
+  "driverCategory": "Video Server",
+  "releaseChannel": "beta",
+  "minimumCrestronHomeOsVersion": "4.013.0176",
+  "minimumCrestronHomeOsChannel": "Early Access",
+  "driverModel": "Apple TV Native V2 Lab",
+  "driverId": "a8a98be3-67d6-49fb-b35a-ab7ab3c24bfe",
+  "driverVersion": "0.0.001.0019",
+  "payloadSha256": "cd9ee09d79f46dceeaeab1629f9d03476e3e5303fc8e565880610b4d1b63a289"
+}

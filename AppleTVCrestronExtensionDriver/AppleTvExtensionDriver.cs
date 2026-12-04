@@ -51,7 +51,7 @@ public sealed partial class AppleTvExtensionDriver : ReflectedAttributeDriverEnt
 	private readonly List<(string BundleId, string Name)> _apps = [];
 
 	private CancellationTokenSource _connectCancellationTokenSource;
-	private AppleTvBridgeClient _bridgeClient;
+	private AppleTvControlLink _bridgeClient;
 	private string _appleTvName = string.Empty;
 	private string _lastUniqueId = string.Empty;
 	private int _refreshStatusRequestVersion;
@@ -71,7 +71,11 @@ public sealed partial class AppleTvExtensionDriver : ReflectedAttributeDriverEnt
 		InitializeAppLauncher ();
 
 		var configurationArgs = DataDrivenConfigurationControllerArgs.FromResources (creationArgs, resources, ControllerId);
+#if NATIVE_VIDEO_SERVER && !NATIVE_VIDEO_SIMULATION && !NATIVE_VIDEO_PAIR_VERIFY
+		ConfigurationController = new AppleTvNativeConfigurationController (configurationArgs, ApplyConfigurationItems, _nativePairing);
+#else
 		ConfigurationController = new DelegateDataDrivenConfigurationController (configurationArgs, ApplyConfigurationItems, null, null);
+#endif
 
 		_uiDefinition = UiDefinitionProperty.LoadFromDirectoryIfExists (creationArgs.DriverDataDirectoryPath, resources.InitLogger, LogEntryLevel.Error);
 		if (_uiDefinition != null)
@@ -128,6 +132,9 @@ public sealed partial class AppleTvExtensionDriver : ReflectedAttributeDriverEnt
 			_disposed = true;
 			}
 		_appRefreshTimer.Dispose ();
+#if NATIVE_VIDEO_SERVER && !NATIVE_VIDEO_SIMULATION && !NATIVE_VIDEO_PAIR_VERIFY
+		_nativePairing.Dispose ();
+#endif
 		_launchCancellation.Cancel ();
 		_launchCancellation.Dispose ();
 		StopConnecting ();
@@ -142,6 +149,9 @@ public sealed partial class AppleTvExtensionDriver : ReflectedAttributeDriverEnt
 		{
 		if (action == DataDrivenConfigurationController.ApplyConfigurationAction.ClearValues)
 			{
+#if NATIVE_VIDEO_SERVER && !NATIVE_VIDEO_SIMULATION && !NATIVE_VIDEO_PAIR_VERIFY
+			_nativePairing.Cancel ();
+#endif
 			StopConnecting ();
 			DisposeBridgeClient ();
 			_appleTvName = string.Empty;
@@ -168,6 +178,11 @@ public sealed partial class AppleTvExtensionDriver : ReflectedAttributeDriverEnt
 				"Enter the name of the Apple TV to control.");
 			}
 
+#if NATIVE_VIDEO_SERVER
+		AppleTvStoredDevice device = AppleTvControlLink.ReadPairing (appleTvName);
+		if (device is null || !device.IsPaired || string.IsNullOrWhiteSpace (device.UniqueId) || string.IsNullOrWhiteSpace (device.StableIdentifier))
+			return new ConfigurationItemErrors (new Dictionary<string, string> { { "AppleTvName", "No complete existing Apple TV Companion pairing matches this name." } }, "Select the name from the existing pairing.");
+#else
 		AppleTvStoredDevice device = AppleTvStoredDevice.LoadForName (appleTvName, AppleTvStoredDevice.VIDEO_SERVER_BASE_MODEL);
 		if (device is null || string.IsNullOrWhiteSpace (device.UniqueId))
 			{
@@ -178,9 +193,22 @@ public sealed partial class AppleTvExtensionDriver : ReflectedAttributeDriverEnt
 					},
 				"Configure the matching Apple TV Companion Link video server driver first.");
 			}
+#endif
 
-		_appleTvName = appleTvName;
+#if NATIVE_VIDEO_SERVER && !NATIVE_VIDEO_SIMULATION && !NATIVE_VIDEO_PAIR_VERIFY
+		lock (_stateLock)
+			{
+			if (_bridgeClient?.IsConnected == true && string.Equals (_lastUniqueId, device.UniqueId, StringComparison.Ordinal))
+				{
+				_appleTvName = appleTvName;
+				return null;
+				}
+			}
+		DeviceLabel = device.Name;
+#else
 		DeviceLabel = appleTvName;
+#endif
+		_appleTvName = appleTvName;
 		SetStatusSummary ("Connecting...");
 		StartConnecting (device.UniqueId);
 		return null;
@@ -236,7 +264,7 @@ public sealed partial class AppleTvExtensionDriver : ReflectedAttributeDriverEnt
 
 	private void DisposeBridgeClient ()
 		{
-		AppleTvBridgeClient client;
+		AppleTvControlLink client;
 		lock (_stateLock)
 			{
 			client = _bridgeClient;
@@ -257,7 +285,11 @@ public sealed partial class AppleTvExtensionDriver : ReflectedAttributeDriverEnt
 	// may be mid-reinitialization.
 	private async Task ConnectAsync (string uniqueId, CancellationToken cancellationToken)
 		{
+#if NATIVE_VIDEO_SERVER
+		int[] candidates = [0];
+#else
 		int[] candidates = [.. AppleTvBridgePort.GetPortCandidates (uniqueId)];
+#endif
 		int attempt = 0;
 		while (!cancellationToken.IsCancellationRequested)
 			{
@@ -269,10 +301,14 @@ public sealed partial class AppleTvExtensionDriver : ReflectedAttributeDriverEnt
 					return;
 					}
 
-				var client = new AppleTvBridgeClient (message => LogInformation (message));
+				var client = new AppleTvControlLink (message => LogInformation (message));
 				try
 					{
+#if NATIVE_VIDEO_SERVER
+					await client.ConnectAsync (_appleTvName, uniqueId, cancellationToken).ConfigureAwait (false);
+#else
 					await client.ConnectAsync (port, cancellationToken).ConfigureAwait (false);
+#endif
 					if (cancellationToken.IsCancellationRequested)
 						{
 						client.Dispose ();
@@ -292,16 +328,28 @@ public sealed partial class AppleTvExtensionDriver : ReflectedAttributeDriverEnt
 						SetUnavailableState ("Waiting for Apple TV status");
 						}
 
+#if NATIVE_VIDEO_SERVER
+					LogInformation ("Connected to the paired Apple TV.");
+#else
 					LogInformation ($"Connected to Apple TV bridge on 127.0.0.1:{port}.");
+#endif
 					WatchForRefreshStatusReply (client, cancellationToken);
 					await client.SendCommandAsync ($"CMD:{AppleTvBridgeProtocol.COMMAND_REFRESH_STATUS}").ConfigureAwait (false);
 					await client.SendCommandAsync ($"CMD:{AppleTvBridgeProtocol.COMMAND_REFRESH_APPS}").ConfigureAwait (false);
+#if NATIVE_VIDEO_SERVER && !NATIVE_VIDEO_SIMULATION && !NATIVE_VIDEO_PAIR_VERIFY
+					_ = client.TrackAdvertisedNameAsync (uniqueId, _appleTvName,
+						name => ApplyAdvertisedNativeName (client, name), cancellationToken);
+#endif
 					return;
 					}
 				catch (Exception exception)
 					{
 					client.Dispose ();
+#if NATIVE_VIDEO_SERVER
+					LogInformation ("Apple TV connection attempt failed: " + exception.GetType ().Name);
+#else
 					LogInformation ($"Bridge connect attempt on port {port} failed: {exception.GetType ().FullName}: {exception.Message}");
+#endif
 					}
 				}
 
@@ -323,13 +371,25 @@ public sealed partial class AppleTvExtensionDriver : ReflectedAttributeDriverEnt
 			}
 		}
 
+#if NATIVE_VIDEO_SERVER && !NATIVE_VIDEO_SIMULATION && !NATIVE_VIDEO_PAIR_VERIFY
+	private void ApplyAdvertisedNativeName (AppleTvControlLink client, string name)
+		{
+		((AppleTvNativeConfigurationController) ConfigurationController).ApplyAdvertisedName (name, () =>
+			{
+			lock (_stateLock)
+				return !_disposed && ReferenceEquals (_bridgeClient, client) && client.IsConnected
+					&& !string.Equals (_appleTvName, name, StringComparison.Ordinal);
+			});
+		}
+#endif
+
 	// Diagnostic-only: CMD:REFRESHSTATUS is fire-and-forget over the bridge, so there is
 	// otherwise no visible indication from the extension driver's own logs if the video server
 	// never replies with an EVT:SYSSTATUS: line (e.g. because RefreshStatusAsync's own fetch
 	// failed or the command was never received). Logs an explicit warning if no such line has
 	// arrived a few seconds after this connect's request was sent, so PowerStatusLabel staying
 	// "Unknown" can be attributed to a missing reply rather than a silent success.
-	private void WatchForRefreshStatusReply (AppleTvBridgeClient client, CancellationToken cancellationToken)
+	private void WatchForRefreshStatusReply (AppleTvControlLink client, CancellationToken cancellationToken)
 		{
 		int requestedVersion = Volatile.Read (ref _refreshStatusRequestVersion);
 		_ = Task.Run (async () =>
@@ -349,7 +409,7 @@ public sealed partial class AppleTvExtensionDriver : ReflectedAttributeDriverEnt
 			});
 		}
 
-	private void HandleCurrentBridgeLine (AppleTvBridgeClient client, string line)
+	private void HandleCurrentBridgeLine (AppleTvControlLink client, string line)
 		{
 		lock (_stateLock)
 			{
@@ -358,7 +418,7 @@ public sealed partial class AppleTvExtensionDriver : ReflectedAttributeDriverEnt
 			}
 		}
 
-	private void HandleCurrentBridgeDisconnected (AppleTvBridgeClient client)
+	private void HandleCurrentBridgeDisconnected (AppleTvControlLink client)
 		{
 		lock (_stateLock)
 			{
@@ -415,6 +475,9 @@ public sealed partial class AppleTvExtensionDriver : ReflectedAttributeDriverEnt
 				// concept - the bridge connection status (Connected/Reconnecting/disconnected)
 				// - and must not be overwritten here.
 				PowerStatusLabel = result.StringValue;
+#if NATIVE_VIDEO_SERVER
+				PublishNativePower ();
+#endif
 				return;
 
 			case AppleTvExtensionDriverLogic.BridgeLineKind.VolumeSupported:
@@ -559,6 +622,9 @@ public sealed partial class AppleTvExtensionDriver : ReflectedAttributeDriverEnt
 		ApplyKeyboardTextFromDevice (string.Empty);
 		VolumeControlSupported = false;
 		PowerStatusLabel = "Unknown";
+#if NATIVE_VIDEO_SERVER
+		PublishNativePower ();
+#endif
 		SetStatusSummary (statusSummary);
 		}
 

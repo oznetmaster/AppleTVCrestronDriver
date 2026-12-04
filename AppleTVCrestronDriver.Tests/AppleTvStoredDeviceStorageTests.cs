@@ -17,6 +17,38 @@ namespace AppleTVCrestronDriver.Tests;
 public sealed class AppleTvStoredDeviceStorageTests
 	{
 	[Test]
+	public void RenamingAnAuthenticatedPairingPreservesKeysAndUnknownFields ()
+		{
+		FakeCredentialFileStore store = new ();
+		store.AddRawEntry ("IDENTITY.json", Encoding.UTF8.GetBytes ("{\"Name\":\"Old\",\"UniqueId\":\"identity\",\"StableIdentifier\":\"stable\",\"Ltpk\":\"AQ==\",\"Ltsk\":\"Ag==\",\"AtvId\":\"Aw==\",\"ClientId\":\"BA==\",\"FutureField\":{\"Nested\":\"keep\"}}"));
+		AppleTvStoredDevice authenticated = AppleTvStoredDevice.LoadForName ("Old", store);
+		AppleTvStoredDevice.UpdateNameForPairing (authenticated, "New", store);
+		AppleTvStoredDevice updated = AppleTvStoredDevice.LoadForName ("New", store);
+		NUnit.Framework.Assert.That (updated.Name, Is.EqualTo ("New"));
+		NUnit.Framework.Assert.That (updated.UniqueId, Is.EqualTo (authenticated.UniqueId));
+		NUnit.Framework.Assert.That (updated.StableIdentifier, Is.EqualTo (authenticated.StableIdentifier));
+		NUnit.Framework.Assert.That (updated.Ltpk, Is.EqualTo (authenticated.Ltpk));
+		NUnit.Framework.Assert.That (updated.Ltsk, Is.EqualTo (authenticated.Ltsk));
+		NUnit.Framework.Assert.That (updated.AtvId, Is.EqualTo (authenticated.AtvId));
+		NUnit.Framework.Assert.That (updated.ClientId, Is.EqualTo (authenticated.ClientId));
+		using var reader = new StreamReader (store.OpenRead ("IDENTITY.json"));
+		StringAssert.Contains ("\"FutureField\":{\"Nested\":\"keep\"}", reader.ReadToEnd ());
+		}
+
+	[Test]
+	public void RenamingFromAnOldSessionCannotChangeAReplacementPairing ()
+		{
+		FakeCredentialFileStore store = new ();
+		var old = new AppleTvStoredDevice { Name = "Old", UniqueId = "identity", StableIdentifier = "stable", Ltpk = [1], Ltsk = [2], AtvId = [3], ClientId = [4] };
+		var replacement = new AppleTvStoredDevice { Name = "Replacement", UniqueId = "identity", StableIdentifier = "stable", Ltpk = [1], Ltsk = [9], AtvId = [3], ClientId = [4] };
+		AppleTvStoredDevice.Save (replacement, store);
+		store.FailNextWrite = true;
+		AppleTvStoredDevice.UpdateNameForPairing (old, "Wrong", store);
+		NUnit.Framework.Assert.That (AppleTvStoredDevice.LoadForName ("Replacement", store), Is.Not.Null);
+		NUnit.Framework.Assert.That (store.FailNextWrite, Is.True);
+		}
+
+	[Test]
 	public void FailedCredentialCommitPreservesTheExistingRecord ()
 		{
 		FakeCredentialFileStore store = new ();

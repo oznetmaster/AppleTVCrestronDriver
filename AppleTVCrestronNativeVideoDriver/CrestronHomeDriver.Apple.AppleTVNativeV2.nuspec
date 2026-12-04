@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd">
+  <metadata>
+    <id>CrestronHomeDriver.Apple.AppleTVNativeV2</id>
+    <version>0.1.0-beta.1</version>
+    <title>Apple TV Native V2 Beta</title>
+    <authors>Neil Colvin</authors>
+    <license type="file">LICENSE</license>
+    <readme>README.md</readme>
+    <projectUrl>https://github.com/oznetmaster/AppleTVCrestronDriver</projectUrl>
+    <repository type="git" url="https://github.com/oznetmaster/AppleTVCrestronDriver.git" />
+    <description>Final Crestron Home driver .pkg for the combined Apple TV Native V2 beta. Requires Crestron Home OS 4.013.0176 Early Access or later.</description>
+    <releaseNotes>First Native V2 beta. See RELEASE-NOTES.md and HELP.md for installation, migration and known limits.</releaseNotes>
+    <tags>crestron crestron-home driver pkg apple appletv video-server beta</tags>
+    <packageTypes>
+      <packageType name="CrestronHomeDriver" />
+    </packageTypes>
+  </metadata>
+  <files>
+    <file src="$driverPackage$" target="AppleTVCrestronNativeVideoDriver.pkg" />
+    <file src="crestron-driver-package.json" target="crestron-driver-package.json" />
+    <file src="README.md" target="README.md" />
+    <file src="CHANGELOG.md" target="CHANGELOG.md" />
+    <file src="RELEASE-NOTES.md" target="RELEASE-NOTES.md" />
+    <file src="RELEASE.md" target="RELEASE.md" />
+    <file src="HELP.md" target="HELP.md" />
+    <file src="THIRD-PARTY-NOTICES.txt" target="THIRD-PARTY-NOTICES.txt" />
+    <file src="$licensePath$" target="LICENSE" />
+  </files>
+</package>

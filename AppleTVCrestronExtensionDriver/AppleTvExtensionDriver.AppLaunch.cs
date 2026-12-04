@@ -22,7 +22,7 @@ public sealed partial class AppleTvExtensionDriver
 
 	private async Task<bool> SendAppLaunchCommandAsync (string line, int generation)
 		{
-		AppleTvBridgeClient client;
+		AppleTvControlLink client;
 		lock (_stateLock)
 			{
 			if (_disposed || generation != _appLaunchGeneration || !OnlineIndicatorIsOnline)

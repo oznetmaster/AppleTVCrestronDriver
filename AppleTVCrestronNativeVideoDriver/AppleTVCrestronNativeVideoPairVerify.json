@@ -1,0 +1,48 @@
+{
+  "SchemaVersion": "2.0",
+  "GeneralInformation": {
+    "MinSdkVersion": "29.0000.0000",
+    "Guid": "992a03b4-501c-4039-976b-abd82d240c3a",
+    "DeviceType": "Video Server",
+    "Manufacturer": "Apple",
+    "BaseModel": "Apple TV Native V2 Pair Verify",
+    "OtherSupportedModels": [],
+    "SupportedSeries": [
+      "Apple TV"
+    ],
+    "DependencyGroup": "",
+    "Developer": {
+      "Company": "Neil Colvin",
+      "Contact": "Neil Colvin",
+      "Email": "",
+      "Website": "",
+      "PhoneNumber": ""
+    },
+    "DriverVersion": "0.0.001.0001",
+    "VersionDate": "2026-11-22 00:00:00.000"
+  },
+  "ConfigurationSteps": {
+    "Items": [
+      {
+        "Id": "AppleTvName",
+        "Title": "Apple TV Name",
+        "Description": "Enter the name in the existing Apple TV Companion pairing record on this processor.",
+        "Required": true,
+        "Persistent": true,
+        "ValueType": "String"
+      }
+    ],
+    "Steps": [
+      {
+        "StepId": "AppleTvConfiguration",
+        "Items": [
+          "AppleTvName"
+        ],
+        "NextStep": null
+      }
+    ],
+    "FirstStep": "AppleTvConfiguration",
+    "IsNotOfflineConfigurable": true
+  }
+}
+

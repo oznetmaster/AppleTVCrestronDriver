@@ -28,11 +28,12 @@ internal static class SharedStorage
 	/// pairing (and thus its own credential subfolder) avoids that collision entirely.
 	/// </summary>
 	/// <param name="baseModel">The driver's manifest <c>BaseModel</c> value.</param>
-	internal static string GetCredentialDirectory (string baseModel)
+	/// <param name="createIfMissing">Whether to create the directory when absent.</param>
+	internal static string GetCredentialDirectory (string baseModel, bool createIfMissing = true)
 		{
 		string path = BuildDriverPath (baseModel);
 
-		if (!CrestronDirectory.Exists (path))
+		if (createIfMissing && !CrestronDirectory.Exists (path))
 			{
 			_ = CrestronDirectory.CreateDirectory (path);
 			}

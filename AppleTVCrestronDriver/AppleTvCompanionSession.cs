@@ -78,7 +78,8 @@ internal sealed class AppleTvCompanionSession : IDisposable, IAsyncDisposable
 		 string stableIdentifier,
 		 string appleTvName,
 		 CancellationToken cancellationToken,
-		 Action<string> log)
+		 Action<string> log,
+		 bool pairVerificationOnly = false)
 		{
 		var client = new TcpClient ();
 		log?.Invoke ("Connecting TCP socket.");
@@ -105,6 +106,10 @@ internal sealed class AppleTvCompanionSession : IDisposable, IAsyncDisposable
 			{
 			using CancellationTokenRegistration cancellation = cancellationToken.Register (session.Dispose);
 			await session.PairVerifyAsync (credentials, cancellationToken).ConfigureAwait (false);
+			cancellationToken.ThrowIfCancellationRequested ();
+			if (pairVerificationOnly)
+				return session;
+
 			log?.Invoke ("Pair verification succeeded; starting Companion API session.");
 			session.Api = new CompanionApi (
 				 protocol,

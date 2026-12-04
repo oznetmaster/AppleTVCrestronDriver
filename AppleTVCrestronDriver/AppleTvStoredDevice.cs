@@ -54,11 +54,16 @@ internal sealed class AppleTvStoredDevice
 
 	internal static AppleTvStoredDevice LoadForName (string name, ICredentialFileStore store)
 		{
-		if (string.IsNullOrWhiteSpace (name))
-			{
-			return null;
-			}
+		return string.IsNullOrWhiteSpace (name) ? null : Load (store,
+			device => string.Equals (device.Name, name.Trim (), StringComparison.OrdinalIgnoreCase));
+		}
 
+	internal static AppleTvStoredDevice LoadForUniqueId (string uniqueId, ICredentialFileStore store) =>
+		string.IsNullOrWhiteSpace (uniqueId) ? null : Load (store,
+			device => string.Equals (device.UniqueId, uniqueId, StringComparison.Ordinal));
+
+	private static AppleTvStoredDevice Load (ICredentialFileStore store, Func<AppleTvStoredDevice, bool> matches)
+		{
 		foreach (string entryId in store.EnumerateEntries ())
 			{
 			try
@@ -70,7 +75,7 @@ internal sealed class AppleTvStoredDevice
 					}
 
 				AppleTvStoredDevice device = deviceFile?.ToStoredDevice ();
-				if (device is not null && string.Equals (device.Name, name.Trim (), StringComparison.OrdinalIgnoreCase))
+				if (device is not null && matches (device))
 					{
 					return device;
 					}
@@ -85,6 +90,32 @@ internal sealed class AppleTvStoredDevice
 		}
 
 	internal static void Save (AppleTvStoredDevice device, string baseModel) => Save (device, new CrestronCredentialFileStore (baseModel));
+
+	internal static void UpdateNameForPairing (AppleTvStoredDevice authenticated, string name, ICredentialFileStore store)
+		{
+		if (authenticated?.IsPaired != true || string.IsNullOrWhiteSpace (authenticated.UniqueId) || string.IsNullOrWhiteSpace (name))
+			return;
+		string entryId = GetPathKey (authenticated.UniqueId) + ".json";
+		lock (_saveLock)
+			{
+			if (!store.EnumerateEntries ().Contains (entryId, StringComparer.Ordinal))
+				return;
+			var serializer = new DataContractJsonSerializer (typeof (StoredDeviceFile));
+			StoredDeviceFile record;
+			using (Stream input = store.OpenRead (entryId))
+				record = (StoredDeviceFile)serializer.ReadObject (input);
+			AppleTvStoredDevice current = record?.ToStoredDevice ();
+			if (current?.IsPaired != true || current.Name == name || current.UniqueId != authenticated.UniqueId
+				|| current.StableIdentifier != authenticated.StableIdentifier || !current.AtvId.SequenceEqual (authenticated.AtvId)
+				|| !current.ClientId.SequenceEqual (authenticated.ClientId) || !current.Ltpk.SequenceEqual (authenticated.Ltpk)
+				|| !current.Ltsk.SequenceEqual (authenticated.Ltsk))
+				return;
+			record.Name = name;
+			using var buffer = new MemoryStream ();
+			serializer.WriteObject (buffer, record);
+			store.WriteAtomically (entryId, buffer.ToArray ());
+			}
+		}
 
 	internal static void Save (AppleTvStoredDevice device, ICredentialFileStore store)
 		{

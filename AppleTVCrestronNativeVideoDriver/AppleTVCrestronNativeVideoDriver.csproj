@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <IsPackable>false</IsPackable>
+    <DefineConstants>$(DefineConstants);NATIVE_VIDEO_SERVER</DefineConstants>
+    <RootNamespace>AppleTV.CrestronDriver.Extension</RootNamespace>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(LabSimulation)' == 'true'">
+    <AssemblyName>AppleTVCrestronNativeVideoSimulation</AssemblyName>
+    <DefineConstants>$(DefineConstants);NATIVE_VIDEO_SIMULATION</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(LabPairVerify)' == 'true'">
+    <AssemblyName>AppleTVCrestronNativeVideoPairVerify</AssemblyName>
+    <DefineConstants>$(DefineConstants);NATIVE_VIDEO_PAIR_VERIFY</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Crestron.DeviceDrivers.DevKit" Version="29.0.10" />
+    <PackageReference Include="Crestron.SimplSharp.SDK.Library" Version="2.22.15" />
+    <PackageReference Include="AppleTVControlLibrary" Version="2.2.8" />
+    <PackageReference Include="AppleTVControlLibrary.Discovery" Version="2.2.8" />
+    <PackageReference Include="Microsoft.Bcl.Memory" Version="10.0.12" />
+    <AssemblyAttribute Include="System.Runtime.InteropServices.GuidAttribute" Condition="'$(LabSimulation)' != 'true' And '$(LabPairVerify)' != 'true'">
+      <_Parameter1>a8a98be3-67d6-49fb-b35a-ab7ab3c24bfe</_Parameter1>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.InteropServices.GuidAttribute" Condition="'$(LabPairVerify)' == 'true'">
+      <_Parameter1>992a03b4-501c-4039-976b-abd82d240c3a</_Parameter1>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.InteropServices.GuidAttribute" Condition="'$(LabSimulation)' == 'true'">
+      <_Parameter1>ee598a09-edf2-417a-8e6d-0ed6a6f3a662</_Parameter1>
+    </AssemblyAttribute>
+    <Compile Include="../AppleTVCrestronExtensionDriver/*.cs" Link="V2/%(Filename)%(Extension)" />
+    <Compile Include="../AppleTVCrestronDriver/SharedStorage.cs;../AppleTVCrestronDriver/ICredentialFileStore.cs;../AppleTVCrestronDriver/CrestronCredentialFileStore.cs;../AppleTVCrestronDriver/AppleTvStoredDevice.cs;../AppleTVCrestronDriver/AppleTvStoredDeviceCredentialsExtensions.cs;../AppleTVCrestronDriver/AppleTvCompanionSession.cs;../AppleTVCrestronDriver/AppleTvKeyboardBridge.cs;../AppleTVCrestronDriver/AppleTvBridgeProtocol.cs;../AppleTVCrestronDriver/AppleTvMulticastDiscoveryAdapter.cs;../AppleTVCrestronDriver/IAppleTvDiscovery.cs" Link="Shared/%(Filename)%(Extension)" />
+    <Compile Include="../AppleTVCrestronDriver/AppleTvCompanionPairing.cs" Link="Shared/AppleTvCompanionPairing.cs" Condition="'$(LabSimulation)' != 'true' And '$(LabPairVerify)' != 'true'" />
+    <EmbeddedResource Include="AppleTVCrestronNativeVideoDriver.json" Condition="'$(LabSimulation)' != 'true' And '$(LabPairVerify)' != 'true'" />
+    <EmbeddedResource Include="AppleTVCrestronNativeVideoPairVerify.json" Condition="'$(LabPairVerify)' == 'true'" />
+    <EmbeddedResource Include="AppleTVCrestronNativeVideoSimulation.json" Condition="'$(LabSimulation)' == 'true'" />
+  </ItemGroup>
+</Project>

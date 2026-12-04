@@ -147,7 +147,7 @@ public sealed partial class AppleTvExtensionDriver
 			return false;
 			}
 
-		AppleTvBridgeClient client;
+		AppleTvControlLink client;
 		lock (_stateLock)
 			{
 			client = _bridgeClient;
