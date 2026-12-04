@@ -10,7 +10,7 @@ Use the Windows uploader in `AppleTVCrestronDriverV2-Installer.zip` or sideload 
 
 ## Beta.2 validation
 
-The development processor on Home OS 4.013.0176 catalogued build `0.0.001.0020` as **AppleTVCrestronDriverV2**. Home did not offer an in-place swap from beta.1. The import left pairing files unchanged. The remove-and-add procedure was documented and remains to be exercised on this build.
+The development processor on Home OS 4.013.0176 catalogued build `0.0.001.0020` as **AppleTVCrestronDriverV2**. Home did not offer an in-place swap from beta.1. We removed the old instance, added beta.2 and restored its saved Apple TV setting, HDMI route, room source availability, and audio destination. The replacement came online without a PIN, and the pairing files matched the original files byte for byte. The lab had no saved Quick Actions to remap.
 
 ## Earlier beta validation
 
