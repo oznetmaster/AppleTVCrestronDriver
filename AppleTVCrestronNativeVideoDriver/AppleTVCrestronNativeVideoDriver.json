@@ -5,7 +5,7 @@
     "Guid": "a8a98be3-67d6-49fb-b35a-ab7ab3c24bfe",
     "DeviceType": "Video Server",
     "Manufacturer": "Apple",
-    "BaseModel": "Apple TV Native V2 Lab",
+    "BaseModel": "AppleTVCrestronDriverV2",
     "OtherSupportedModels": [],
     "SupportedSeries": [
       "Apple TV"
@@ -18,8 +18,8 @@
       "Website": "",
       "PhoneNumber": ""
     },
-    "DriverVersion": "0.0.001.0019",
-    "VersionDate": "2026-12-04 00:00:00.000"
+    "DriverVersion": "0.0.001.0020",
+    "VersionDate": "2026-12-05 00:00:00.000"
   },
   "ConfigurationSteps": {
     "Items": [

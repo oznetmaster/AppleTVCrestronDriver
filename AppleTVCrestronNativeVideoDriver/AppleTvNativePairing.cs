@@ -140,7 +140,7 @@ internal sealed class AppleTvNativePairing : IDisposable
 		device = null;
 		try
 			{
-			AppleTvStoredDevice.Save (_unsaved, AppleTvNativeLink.NATIVE_BASE_MODEL);
+			AppleTvStoredDevice.Save (_unsaved, AppleTvNativeLink.NativeCredentialScope);
 			device = _unsaved;
 			_unsaved = null;
 			return null;

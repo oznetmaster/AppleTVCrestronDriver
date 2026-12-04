@@ -2,15 +2,15 @@
 <package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd">
   <metadata>
     <id>CrestronHomeDriver.Apple.AppleTVNativeV2</id>
-    <version>0.1.0-beta.1</version>
-    <title>Apple TV Native V2 Beta</title>
+    <version>0.1.0-beta.2</version>
+    <title>AppleTVCrestronDriverV2</title>
     <authors>Neil Colvin</authors>
     <license type="file">LICENSE</license>
     <readme>README.md</readme>
     <projectUrl>https://github.com/oznetmaster/AppleTVCrestronDriver</projectUrl>
     <repository type="git" url="https://github.com/oznetmaster/AppleTVCrestronDriver.git" />
-    <description>Final Crestron Home driver .pkg for the combined Apple TV Native V2 beta. Requires Crestron Home OS 4.013.0176 Early Access or later.</description>
-    <releaseNotes>First Native V2 beta. See RELEASE-NOTES.md and HELP.md for installation, migration and known limits.</releaseNotes>
+    <description>AppleTVCrestronDriverV2 prerelease for Crestron Home. Requires Crestron Home OS 4.013.0176 Early Access or later.</description>
+    <releaseNotes>Adopts the AppleTVCrestronDriverV2 model name and preserves the beta.1 driver ID and pairing store. See RELEASE-NOTES.md and HELP.md.</releaseNotes>
     <tags>crestron crestron-home driver pkg apple appletv video-server beta</tags>
     <packageTypes>
       <packageType name="CrestronHomeDriver" />

@@ -5,8 +5,8 @@
     <UseWindowsForms>true</UseWindowsForms>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
-    <AssemblyName>Apple-TV-Native-V2-Beta-Installer</AssemblyName>
-    <Version>0.1.0-beta.1</Version>
+    <AssemblyName>AppleTVCrestronDriverV2-Installer</AssemblyName>
+    <Version>0.1.0-beta.2</Version>
     <Company>Neil Colvin</Company>
     <Copyright>Copyright (c) 2026 Neil Colvin</Copyright>
     <AutoGenerateBindingRedirects>false</AutoGenerateBindingRedirects>

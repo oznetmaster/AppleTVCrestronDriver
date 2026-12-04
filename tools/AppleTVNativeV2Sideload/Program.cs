@@ -31,7 +31,7 @@ internal static class Program
             if (args.Length == 2 && (args[0] == "--verify" || args[0] == "--self-test"))
                 File.WriteAllText (args[1], error.ToString ());
             else if (args.Length != 0) Console.Error.WriteLine (error.Message);
-            else MessageBox.Show (error.Message, "Apple TV Native V2", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            else MessageBox.Show (error.Message, "AppleTVCrestronDriverV2", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 1;
             }
         }
@@ -164,7 +164,7 @@ internal sealed class UploadForm : Form
             _submitted = true;
             _progress.Value = 100;
             _status.Text = (uploaded ? "Package uploaded and checksum verified." : "The same verified package is already staged.")
-                + "\r\nIn Configure Pro, add Apple TV Native V2 Lab or update the existing Native V2 instance. For V1 migration, follow HELP.md.";
+                + "\r\nIn Configure Pro, add " + _payload.Metadata.Model + " or update the existing V2 instance. For V1 migration, follow HELP.md.";
             _upload.Text = "Package uploaded";
             }
         catch (Exception error)

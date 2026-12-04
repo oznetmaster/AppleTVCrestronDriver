@@ -25,7 +25,7 @@ internal sealed class AppleTvNativeLink : IDisposable
 	private static readonly TimeSpan ConnectionCheckInterval = TimeSpan.FromSeconds (10);
 	private static readonly TimeSpan ConnectionCheckTimeout = TimeSpan.FromSeconds (5);
 	private static readonly TimeSpan DiscoveryRefreshInterval = TimeSpan.FromSeconds (25);
-	private static readonly AppleTvNativeDiscoveryIdentity DiscoveryIdentity = new (new CrestronCredentialFileStore (NATIVE_BASE_MODEL + " Discovery"));
+	private static readonly AppleTvNativeDiscoveryIdentity DiscoveryIdentity = new (new CrestronCredentialFileStore (NativeCredentialScope + " Discovery"));
 	private string _sessionHost;
 	private int _sessionPort;
 	private AppleTvStoredDevice _sessionPairing;
@@ -187,9 +187,9 @@ internal sealed class AppleTvNativeLink : IDisposable
 				{
 				if (_disposed || token.IsCancellationRequested || !ReferenceEquals (session, _session) || !session.IsConnected)
 					return;
-				var owned = new CrestronCredentialFileStore (NATIVE_BASE_MODEL, readOnly: true);
+				var owned = new CrestronCredentialFileStore (NativeCredentialScope, readOnly: true);
 				if (HasCompletePairing (AppleTvStoredDevice.LoadForUniqueId (_sessionPairing.UniqueId, owned)))
-					AppleTvStoredDevice.UpdateNameForPairing (_sessionPairing, name, new CrestronCredentialFileStore (NATIVE_BASE_MODEL));
+					AppleTvStoredDevice.UpdateNameForPairing (_sessionPairing, name, new CrestronCredentialFileStore (NativeCredentialScope));
 				}
 			}
 		catch (Exception) when (!token.IsCancellationRequested)
@@ -411,7 +411,8 @@ internal sealed class AppleTvNativeLink : IDisposable
 		_keyboard.BridgeEventRaised -= Publish;
 		session.Dispose ();
 		}
-	internal const string NATIVE_BASE_MODEL = "Apple TV Native V2 Lab";
+	// beta.1 stored pairings and discovery aliases under this name. Keep the storage key across model renames.
+	internal const string NativeCredentialScope = "Apple TV Native V2 Lab";
 	internal const string PAIRED_ID_PREFIX = "paired-";
 
 	internal static bool HasCompletePairing (AppleTvStoredDevice device) =>
@@ -422,7 +423,7 @@ internal sealed class AppleTvNativeLink : IDisposable
 		{
 		var legacyStore = new CrestronCredentialFileStore (AppleTvStoredDevice.VIDEO_SERVER_BASE_MODEL, readOnly: true);
 #if !NATIVE_VIDEO_PAIR_VERIFY
-		var nativeStore = new CrestronCredentialFileStore (NATIVE_BASE_MODEL, readOnly: true);
+		var nativeStore = new CrestronCredentialFileStore (NativeCredentialScope, readOnly: true);
 		var native = AppleTvStoredDevice.LoadForName (name, nativeStore);
 		if (HasCompletePairing (native))
 			return native;

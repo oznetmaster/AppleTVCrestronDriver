@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "name": "Apple TV Native V2",
+  "name": "AppleTVCrestronDriverV2",
   "tagPrefix": "native-v2-v",
   "makeLatest": false,
   "versionFile": "build/NativeV2ReleaseVersion.props",

@@ -3,21 +3,25 @@
 param(
     [Parameter(Mandatory)][string]$Version,
     [string]$ManifestUtilPath,
-    [string]$CecilPath
+    [string]$CecilPath,
+    [switch]$Prerelease
 )
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $config = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'native-v2-release.json') -Raw | ConvertFrom-Json
 [xml]$metadata = Get-Content -LiteralPath (Join-Path $root $config.versionFile) -Raw
-if ($Version -cnotmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' -or
+$versionPattern = '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)'
+$versionPattern += if ($Prerelease) { '-beta\.[1-9][0-9]*$' } else { '$' }
+if ($Version -cnotmatch $versionPattern -or
     $metadata.SelectSingleNode($config.versionXPath).InnerText -cne $Version) {
-    throw 'Set the maintained Native V2 version before staging a stable release.'
+    throw 'Use the maintained Native V2 version for the selected release channel.'
 }
-$notes = Get-Item -LiteralPath (Join-Path $root $config.notesFile.Replace('{version}', $Version))
 $spec = $config.packages[0]
 $project = Get-Item -LiteralPath (Join-Path $root $spec.project)
 $projectDirectory = $project.DirectoryName
+$notesPath = if ($Prerelease) { Join-Path $projectDirectory 'RELEASE-NOTES.md' } else { Join-Path $root $config.notesFile.Replace('{version}', $Version) }
+$notes = Get-Item -LiteralPath $notesPath
 $scratch = Join-Path $root 'artifacts/native-v2-stage'
 $out = Join-Path $root 'artifacts/release'
 if ((Test-Path -LiteralPath $scratch) -or (Test-Path -LiteralPath $out)) {
@@ -36,11 +40,13 @@ if (!$ManifestUtilPath) {
 }
 $ManifestUtilPath = (Get-Item -LiteralPath $ManifestUtilPath).FullName
 $nativeOutput = Join-Path $scratch 'driver'
-& (Join-Path $projectDirectory 'Build-LabPackage.ps1') -ReleaseVersion $Version -OutputDirectory $nativeOutput -ManifestUtilPath $ManifestUtilPath -CecilPath $CecilPath
+$buildArgs = @{ OutputDirectory = $nativeOutput; ManifestUtilPath = $ManifestUtilPath; CecilPath = $CecilPath }
+if (!$Prerelease) { $buildArgs.ReleaseVersion = $Version }
+& (Join-Path $projectDirectory 'Build-LabPackage.ps1') @buildArgs
 $receipt = Get-Content -LiteralPath (Join-Path $nativeOutput 'Candidate.json') -Raw | ConvertFrom-Json
 $payload = Get-Item -LiteralPath $receipt.Package
 $payloadHash = (Get-FileHash -LiteralPath $payload.FullName).Hash.ToLowerInvariant()
-if ($payloadHash -cne $receipt.Sha256 -or [version]$receipt.Version -ne [version]"$Version.0") {
+if ($payloadHash -cne $receipt.Sha256 -or (!$Prerelease -and [version]$receipt.Version -ne [version]"$Version.0")) {
     throw 'Native V2 package differs from the verified build receipt.'
 }
 Copy-Item -LiteralPath $payload.FullName -Destination $out
@@ -48,14 +54,15 @@ foreach ($document in $config.documents) {
     Copy-Item -LiteralPath (Join-Path $root $document) -Destination $out
 }
 Copy-Item -LiteralPath $notes.FullName -Destination (Join-Path $out 'RELEASE-NOTES.md')
-Copy-Item -LiteralPath (Join-Path $root 'CHANGELOG.md') -Destination $out
+$changelogDirectory = if ($Prerelease) { $projectDirectory } else { $root }
+Copy-Item -LiteralPath (Join-Path $changelogDirectory 'CHANGELOG.md') -Destination $out
 
 $deliveryPath = Join-Path $out 'crestron-driver-package.json'
 $delivery = Get-Content -LiteralPath (Join-Path $projectDirectory 'crestron-driver-package.json') -Raw | ConvertFrom-Json -AsHashtable
 $delivery.packageId = $spec.id
 $delivery.packageVersion = $Version
 $delivery.displayName = $config.name
-$delivery.releaseChannel = 'stable'
+$delivery.releaseChannel = if ($Prerelease) { 'beta' } else { 'stable' }
 $delivery.payloadFile = $payload.Name
 $delivery.payloadSha256 = $payloadHash
 $delivery.driverId = $receipt.Guid
@@ -65,9 +72,9 @@ $delivery | ConvertTo-Json | Set-Content -LiteralPath $deliveryPath -Encoding ut
 
 [xml]$nuspec = Get-Content -LiteralPath (Join-Path $projectDirectory "$($spec.id).nuspec") -Raw
 $nuspec.package.metadata.version = $Version
-$nuspec.package.metadata.title = $config.name
+$nuspec.package.metadata.title = $delivery.displayName
 $nuspec.package.metadata.readme = 'HELP.md'
-$nuspec.package.metadata.description = "Combined Apple TV Native V2 driver for Crestron Home. Requires Crestron Home OS $($delivery.minimumCrestronHomeOsVersion) $($delivery.minimumCrestronHomeOsChannel) or later."
+$nuspec.package.metadata.description = "Combined Apple TV driver for Crestron Home. Requires Crestron Home OS $($delivery.minimumCrestronHomeOsVersion) $($delivery.minimumCrestronHomeOsChannel) or later."
 $nuspec.package.metadata.releaseNotes = Get-Content -LiteralPath $notes.FullName -Raw
 $nuspec.package.metadata.tags = 'crestron crestron-home driver pkg apple appletv video-server'
 $nuspecFiles = $nuspec.DocumentElement.SelectSingleNode("*[local-name()='files']")
@@ -96,7 +103,8 @@ try {
 
 $installer = Join-Path $root 'tools/AppleTVNativeV2Sideload/Build-BetaInstaller.ps1'
 $installerBuild = Join-Path $scratch 'installer'
-$exe = Join-Path $installerBuild 'Apple-TV-Native-V2-Installer.exe'
+$installerName = "$($config.name)-Installer"
+$exe = Join-Path $installerBuild "$installerName.exe"
 & $installer -PackagePath $payload.FullName -OutputDirectory $installerBuild -DeliveryManifestPath $deliveryPath
 $verifyPath = Join-Path $scratch 'installer-verification.json'
 $verify = Start-Process -FilePath $exe -ArgumentList @('--verify', ('"' + $verifyPath + '"')) -Wait -PassThru -WindowStyle Hidden
@@ -110,5 +118,5 @@ $installerChecksums = Join-Path $installerBuild 'SHA256SUMS.txt'
 $installerFiles | ForEach-Object {
     (Get-FileHash -LiteralPath $_).Hash.ToLowerInvariant() + '  ' + [IO.Path]::GetFileName($_)
 } | Set-Content -LiteralPath $installerChecksums -Encoding utf8NoBOM
-Compress-Archive -LiteralPath ($installerFiles + $installerChecksums) -DestinationPath (Join-Path $out 'Apple-TV-Native-V2-Installer.zip')
+Compress-Archive -LiteralPath ($installerFiles + $installerChecksums) -DestinationPath (Join-Path $out "$installerName.zip")
 & (Join-Path $root 'tools/Assert-PublicDriverArtifacts.ps1') -Path @($out)

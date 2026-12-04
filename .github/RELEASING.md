@@ -18,11 +18,11 @@ Processor ownership uses the processor-resident shared lease protocol across coo
 
 Published changelog headings use inline version links to the verified GitHub release. Keep Unreleased as plain text, preserve entry dates and text, and leave versions without a corresponding GitHub release as plain headings.
 
-## Apple TV Native V2 stable releases
+## AppleTVCrestronDriverV2 stable releases
 
-Native V2 uses its own version and package ID, `CrestronHomeDriver.Apple.AppleTVNativeV2`. Its SDK 29 package keeps the Native V2 beta's driver GUID so an existing Native V2 installation can update in place. Its GitHub release uses the `native-v2-vMAJOR.MINOR.PATCH` tag and has its own download link in the repository README.
+Native V2 uses its own version and package ID, `CrestronHomeDriver.Apple.AppleTVNativeV2`. Keep the SDK 29 package's driver GUID and the exact catalogue model `AppleTVCrestronDriverV2` from beta.2 for stable releases and Crestron submission. Its GitHub release uses the `native-v2-vMAJOR.MINOR.PATCH` tag and has its own download link in the repository README.
 
-1. On the stable release commit, set `build/NativeV2ReleaseVersion.props` to the reviewed three-part version. Add `release-notes/native-v2-vVERSION.md` with the title `# Apple TV Native V2 VERSION`. Add the matching Native V2 GitHub tag link to the root changelog and point the README download link to the new version.
+1. On the stable release commit, set `build/NativeV2ReleaseVersion.props` to the reviewed three-part version. Add `release-notes/native-v2-vVERSION.md` with the title `# AppleTVCrestronDriverV2 VERSION`. Add the matching Native V2 GitHub tag link to the root changelog and point the README download link to the new version.
 2. Record Native V2 hardware validation for the release source, using the `NATIVE_V2_RELEASE_REQUIRED_CHECKS` repository variable to select its check. Follow the existing documented evidence rules if reusing checks. Confirm NuGet Trusted Publishing for this package ID and this repository's `release-package.yml` before the first publication.
 3. Run **Release Package** on the default branch and select `release_product: native-v2` with `public_version: VERSION`. Cake stages the driver package, NuGet wrapper, installer, loader manifest, help, and licenses. The shared publisher verifies the frozen artifacts before publishing them.
 4. For recovery, select `native-v2` again with the original `artifact_run_id`, full `source_commit` and version. The shared publisher verifies that the recovered assets come from that exact configuration and commit.

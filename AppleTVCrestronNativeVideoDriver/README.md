@@ -1,14 +1,14 @@
-# Apple TV Native V2 beta for Crestron Home
+# AppleTVCrestronDriverV2 for Crestron Home
 
 Native V2 registers Apple TV as a Video Server in Crestron Home's media system. It combines a selectable HDMI source, navigation, playback controls, a touch panel app launcher and one programmable launch command per installed app.
 
 **Requires Crestron Home OS 4.013.0176 Early Access or later.** The beta was tested on build 4.013.0176. Older firmware is unsupported.
 
-- **Beta release:** `0.1.0-beta.1`
-- **Driver build:** `0.0.001.0019`
-- **Model in Configure Pro:** **Apple TV Native V2 Lab**
+- **Beta release:** `0.1.0-beta.2`
+- **Driver build:** `0.0.001.0020`
+- **Model in Configure Pro:** **AppleTVCrestronDriverV2**
 - **Installable package:** `AppleTVCrestronNativeVideoDriver.pkg`
-- **Windows upload option:** `Apple-TV-Native-V2-Beta-Installer.zip`
+- **Windows upload option:** `AppleTVCrestronDriverV2-Installer.zip`
 
 Use the [user and installer guide](HELP.md) to install, pair, route and create Quick Actions. Existing V1 users should follow the [migration and rollback procedure](HELP.md#migrate-from-v1). See the [release notes](RELEASE-NOTES.md), [changelog](CHANGELOG.md) and [release preparation guide](RELEASE.md).
 

@@ -1,6 +1,6 @@
-# Prepare the Apple TV Native V2 beta release
+# Prepare the AppleTVCrestronDriverV2 prerelease
 
-Release `0.1.0-beta.1` requires **Crestron Home OS 4.013.0176 Early Access or later**. Keep it on the beta channel. The package identifies as **Apple TV Native V2 Lab**, driver build `0.0.001.0019`.
+Release `0.1.0-beta.2` requires **Crestron Home OS 4.013.0176 Early Access or later**. Keep it on the beta channel. The package identifies as **AppleTVCrestronDriverV2**, driver build `0.0.001.0020`.
 
 ## Prepare and inspect the assets
 
@@ -27,14 +27,14 @@ Build on Windows with the .NET Framework 4.7.2 targeting pack and the .NET 10 SD
 pwsh -File ../tools/AppleTVNativeV2Sideload/Build-BetaInstaller.ps1 -PackagePath $payload -OutputDirectory "./artifacts/beta-installer/$($manifest.packageVersion)-$($manifest.driverVersion)"
 ```
 
-In an empty directory containing only the executable, run `--verify verify.json`, `--self-test self-test.json` and `--extract extracted.pkg`. Check each process exit code, require a valid verification report and ten passing self-tests, and compare the extracted package hash to the manifest. Package the executable, user guide, license, notices and checksums as `Apple-TV-Native-V2-Beta-Installer.zip`. The executable is unsigned. Upload verification stages the package in Home's import directory. Home installation and configuration still take place in Configure Pro.
+In an empty directory containing only the executable, run `--verify verify.json`, `--self-test self-test.json` and `--extract extracted.pkg`. Check each process exit code, require a valid verification report and ten passing self-tests, and compare the extracted package hash to the manifest. Package the executable, user guide, license, notices and checksums as `AppleTVCrestronDriverV2-Installer.zip`. The executable is unsigned. Upload verification stages the package in Home's import directory. Home installation and configuration still take place in Configure Pro.
 
 The uploader adapts the [Kasa/Tapo test sideloader](https://github.com/oznetmaster/KasaTapoCrestronDriver/tree/0024fc9c0a3c61f06eac39f7d25b761238c7bb1c/tools/TestDriverSideload) under the same license. The upstream source revision and dependency notices are in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
 
 ## GitHub release
 
 1. Review and commit the Native V2 source and release documentation. Record the final source commit and which test results apply to the supplied payload.
-2. Use the tag `native-v2-v0.1.0-beta.1` and mark the GitHub release as a **pre-release**. The legacy release workflow applies to its own `v` tags and packages.
+2. Use the tag `native-v2-v0.1.0-beta.2` and mark the GitHub release as a **pre-release**. The legacy release workflow applies to its own `v` tags and packages.
 3. Use [RELEASE-NOTES.md](RELEASE-NOTES.md) for the release body. In the GitHub release body, link the user guide and migration section to the tagged source. Attach the frozen `.pkg`, the Windows installer ZIP, the beta NuGet wrapper, the notices, the SHA-256 checksums and the [user guide](HELP.md).
 4. Use the package and wrapper names exactly as staged. Keep the beta prerelease suffix on any NuGet publication.
 

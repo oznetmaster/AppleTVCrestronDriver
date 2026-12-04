@@ -6,15 +6,15 @@
   "payloadFile": "AppleTVCrestronNativeVideoDriver.pkg",
   "containsManagedDllPayload": false,
   "packageId": "CrestronHomeDriver.Apple.AppleTVNativeV2",
-  "packageVersion": "0.1.0-beta.1",
-  "displayName": "Apple TV Native V2 Beta",
+  "packageVersion": "0.1.0-beta.2",
+  "displayName": "AppleTVCrestronDriverV2",
   "vendor": "Apple",
   "driverCategory": "Video Server",
   "releaseChannel": "beta",
   "minimumCrestronHomeOsVersion": "4.013.0176",
   "minimumCrestronHomeOsChannel": "Early Access",
-  "driverModel": "Apple TV Native V2 Lab",
+  "driverModel": "AppleTVCrestronDriverV2",
   "driverId": "a8a98be3-67d6-49fb-b35a-ab7ab3c24bfe",
-  "driverVersion": "0.0.001.0019",
-  "payloadSha256": "cd9ee09d79f46dceeaeab1629f9d03476e3e5303fc8e565880610b4d1b63a289"
+  "driverVersion": "0.0.001.0020",
+  "payloadSha256": "e368a0f6996d0845f449cc037f781ad86c266c11b075db5178049b8c9af6a9e0"
 }

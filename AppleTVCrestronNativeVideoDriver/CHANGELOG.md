@@ -1,4 +1,9 @@
-# Apple TV Native V2 changelog
+# AppleTVCrestronDriverV2 changelog
+
+## 0.1.0-beta.2
+
+- Use `AppleTVCrestronDriverV2` as the Configure Pro model, the release and installer name, and the name for future Crestron submission.
+- Retain the beta.1 driver GUID, credential storage and configuration schema. The firmware floor remains **Crestron Home OS 4.013.0176 Early Access or later**.
 
 ## 0.1.0-beta.1
 

@@ -1,11 +1,11 @@
-# Apple TV Native V2 user guide
+# AppleTVCrestronDriverV2 user guide
 
 **Requires Crestron Home OS 4.013.0176 Early Access or later.** Check the processor firmware before installing. The beta was verified on build 4.013.0176.
 
 ## Install and pair
 
 1. Import the driver to your Crestron Home processor. Use the [Windows installer](#windows-installer) or upload `AppleTVCrestronNativeVideoDriver.pkg` by SFTP to `/user/ThirdPartyDrivers/Import`. [Crestron sideloading guide](https://docs.crestron.com/en-us/8525/Content/CP4R/Appendix/Third-Party-Drivers/Load-Crestron-Drivers.htm)
-2. In Configure Pro, open **Devices**, add **Apple TV Native V2 Lab** to the room and open its configuration. Keep the Apple TV awake and on the same local network as the processor.
+2. In Configure Pro, open **Devices**, add **AppleTVCrestronDriverV2** to the room and open its configuration. Keep the Apple TV awake and on the same local network as the processor.
 3. Enter the Apple TV's advertised name as **Apple TV Name**. You can find the name under **Settings → AirPlay and Apple Home → Name** or **Settings → General → About → Name**, depending on the tvOS version. The display name in Crestron Home is set separately.
 4. If a matching pairing is available, the driver can connect using it. For first-time pairing, when the code field appears, submit it blank. Enter the four-digit code displayed by the Apple TV, then submit again. If the code disappears, clear the field and submit it blank to request a fresh code.
 5. After pairing, check that the driver comes online. It keeps the completed pairing on the processor for later connections.
@@ -14,9 +14,13 @@
 
 1. Extract the Windows installer ZIP for your release. Compare the executable's SHA-256 with the included `SHA256SUMS.txt`, then open the executable. The unsigned executable contains the driver for that release.
 2. Enter the Crestron Home processor address and its local login. Select **Upload driver** and compare the displayed SSH fingerprint with the trusted fingerprint for that processor before you confirm.
-3. After the checksum-verified upload, return to Configure Pro to add **Apple TV Native V2 Lab** or update an existing Native V2 instance. An existing V1 installation needs the [migration steps](#migrate-from-v1).
+3. After the checksum-verified upload, return to Configure Pro to add **AppleTVCrestronDriverV2** or update an existing Native V2 instance. An existing V1 installation needs the [migration steps](#migrate-from-v1).
 
 The installer stages the driver package for import. Adding, updating or configuring the driver takes place in Configure Pro. The installer uses credentials for the connection and clears them from the form afterward.
+
+## Move from beta.1 to beta.2
+
+Crestron Home treats the new model name as a separate catalogue entry. Back up your Home configuration and record the old source's HDMI routing and Quick Actions. Import beta.2, remove the **Apple TV Native V2 Lab** instance, then add **AppleTVCrestronDriverV2** in the same room and enter the Apple TV's advertised name. The new model uses the same on-processor pairing store. Reconnect the HDMI route and point any saved Quick Actions at the new device.
 
 ## Set up the HDMI route
 
@@ -34,7 +38,7 @@ If you rename the Apple TV in tvOS, Native V2 updates the saved **Apple TV Name*
 
 1. In Configure Pro, open **Actions**, add a Quick Action for the room and name it, for example **Watch YouTube**.
 2. Set **Mode** to **Sequence**. In the Sequence Builder, add an **Action** step. Select the room and choose **Media Operations → Route → Apple TV** if the action should select the room's Apple TV source. Save the step with the green check.
-3. Add an **Action** step for **Devices → Apple TV Native V2 Lab** or the name you gave it in Home. Select **Launch YouTube** and save the step with the green check.
+3. Add an **Action** step for **Devices → AppleTVCrestronDriverV2** or the name you gave it in Home. Select **Launch YouTube** and save the step with the green check.
 4. Set **Visible in Rooms** and use the Sequence Builder's **Play** button to test it. If the Quick Action button has no effect, reopen the sequence and confirm the launch step was saved. The Apple TV entry in the main Actions tree opens its event triggers. The launch operations are inside the Sequence Builder's Action step. [Crestron Quick Actions guide](https://docs.crestron.com/en-us/9599/Content/Quick%20Actions.htm)
 
 Each installed app has its own command. The driver refreshes the list when it connects and every five minutes while connected. After adding an app, allow a refresh and reopen the step picker. A removed app's command can stay listed as **(not installed)** for the current driver session. Reinstalling the same app restores its command ID. Check that any saved Quick Action still has its launch step.
@@ -55,7 +59,7 @@ To roll back, disable Native V2, re-enable the old Video Server and restore the 
 
 | Symptom | Check |
 | --- | --- |
-| The driver is missing from the device list | Verify the processor runs 4.013.0176 Early Access or later, confirm the `.pkg` import completed and search for **Apple TV Native V2 Lab**. |
+| The driver is missing from the device list | Verify the processor runs 4.013.0176 Early Access or later, confirm the `.pkg` import completed and search for **AppleTVCrestronDriverV2**. |
 | No pairing code appears | Wake the Apple TV, verify its advertised name, and submit the configuration form with its code field blank to request a fresh code. |
 | The Apple TV is offline | Check power and local network connectivity. Allow time for the driver to rediscover the paired device after a restart, update or rename. |
 | The source opens with no picture or sound | Check the physical HDMI path and the room's allowed source and input assignment. On a passive screen, verify the selected input manually. |

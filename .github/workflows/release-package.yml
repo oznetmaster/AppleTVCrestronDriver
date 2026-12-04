@@ -480,7 +480,7 @@ jobs:
       - name: Install pinned merge tool
         shell: pwsh
         run: dotnet tool install --global dotnet-ilrepack --version 2.0.45
-      - uses: oznetmaster/BuildAutomation/.github/actions/release-prepare@3a4817a99cb6ff72d001ecc5badb218f1217f5b0
+      - uses: oznetmaster/BuildAutomation/.github/actions/release-prepare@1d6bee63c4dc71268015ce37bf39dbbce7c422d1
         with:
           version: ${{ inputs.public_version }}
           config: ${{ inputs.release_product == 'native-v2' && 'build/native-v2-release.json' || 'build/release.json' }}
@@ -522,7 +522,7 @@ jobs:
           RELEASE_PRODUCT: ${{ inputs.release_product }}
         with:
           task: release-assets
-      - uses: oznetmaster/BuildAutomation/.github/actions/release-freeze@3a4817a99cb6ff72d001ecc5badb218f1217f5b0
+      - uses: oznetmaster/BuildAutomation/.github/actions/release-freeze@1d6bee63c4dc71268015ce37bf39dbbce7c422d1
         with:
           version: ${{ inputs.public_version }}
           config: ${{ inputs.release_product == 'native-v2' && 'build/native-v2-release.json' || 'build/release.json' }}
@@ -544,7 +544,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
-      - uses: oznetmaster/BuildAutomation/.github/actions/release-publish@3a4817a99cb6ff72d001ecc5badb218f1217f5b0
+      - uses: oznetmaster/BuildAutomation/.github/actions/release-publish@1d6bee63c4dc71268015ce37bf39dbbce7c422d1
         with:
           version: ${{ inputs.public_version }}
           config: ${{ inputs.release_product == 'native-v2' && 'build/native-v2-release.json' || 'build/release.json' }}
@@ -565,7 +565,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
-      - uses: oznetmaster/BuildAutomation/.github/actions/release-publish@3a4817a99cb6ff72d001ecc5badb218f1217f5b0
+      - uses: oznetmaster/BuildAutomation/.github/actions/release-publish@1d6bee63c4dc71268015ce37bf39dbbce7c422d1
         with:
           version: ${{ inputs.public_version }}
           config: ${{ inputs.release_product == 'native-v2' && 'build/native-v2-release.json' || 'build/release.json' }}

@@ -17,7 +17,8 @@ if ($package.Name -cne $manifest.payloadFile -or
 }
 
 $output = [IO.Path]::GetFullPath($OutputDirectory)
-$assemblyName = if ($manifest.releaseChannel -ceq 'stable') { 'Apple-TV-Native-V2-Installer' } else { 'Apple-TV-Native-V2-Beta-Installer' }
+$assemblyName = "$($manifest.displayName)-Installer"
+if ($assemblyName -cnotmatch '^[A-Za-z0-9-]+$') { throw 'Invalid installer assembly name.' }
 $executableName = "$assemblyName.exe"
 $executable = Join-Path $output $executableName
 if (Test-Path -LiteralPath $executable) { throw 'An installer already exists at the output path.' }
