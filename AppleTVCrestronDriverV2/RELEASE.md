@@ -29,7 +29,7 @@ The uploader adapts the [Kasa/Tapo test sideloader](https://github.com/oznetmast
 1. Review and commit the Native V2 source and release documentation. Record the final source commit and which test results apply to the supplied payload.
 2. Use the tag `native-v2-v0.1.0-beta.4` and mark the GitHub release as a **pre-release**. The legacy release workflow applies to its own `v` tags and packages.
 3. Use [RELEASE-NOTES.md](RELEASE-NOTES.md) for the release body. In the GitHub release body, link the user guide and migration section to the tagged source. Attach the frozen `.pkg`, the Windows installer ZIP, the beta NuGet wrapper, the notices, the SHA-256 checksums and the [user guide](HELP.md).
-4. Use the package and wrapper names exactly as staged. Keep the beta prerelease suffix on any NuGet publication.
+4. Use the package and wrapper names exactly as staged. Use the full package ID `CrestronHomeDriver.Apple.AppleTVCrestronDriverV2` in NuGet. Keep the beta prerelease suffix on any NuGet publication.
 5. Run the **AppleTVCrestronDriverV2** workflow from the default branch to verify the frozen GitHub assets. Enable **publish** once the package-scoped NuGet Trusted Publishing policy is active. [Publisher policy settings](https://github.com/oznetmaster/AppleTVCrestronDriver/blob/main/.github/RELEASING.md#appletvcrestrondriverv2-prerelease-feed)
 
 ## Hardware checks

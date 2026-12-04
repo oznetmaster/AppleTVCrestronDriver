@@ -1,6 +1,6 @@
 # AppleTVCrestronDriverV2 0.1.0-beta.4
 
-Beta.4 changes the NuGet package ID to `AppleTVCrestronDriverV2` and packages the same processor-tested `.pkg` as beta.3. The NuGet wrapper includes the root `crestron-driver-package.json` installer manifest, the payload SHA-256, the package README, and the installation and migration guide. Use **Include prerelease** in Crestron Home Driver Feed Installer 1.1.0 or later.
+Beta.4 changes the NuGet package ID to `CrestronHomeDriver.Apple.AppleTVCrestronDriverV2` and packages the same processor-tested `.pkg` as beta.3. The NuGet wrapper includes the root `crestron-driver-package.json` installer manifest, the payload SHA-256, the package README, and the installation and migration guide. Use **Include prerelease** in Crestron Home Driver Feed Installer 1.1.0 or later.
 
 **Requires Crestron Home OS 4.013.0176 Early Access or later.** Build 4.013.0176 is the tested baseline. Driver build `0.0.001.0020` uses **AppleTVCrestronDriverV2** as its model in Configure Pro. The driver GUID, pairing store and device configuration schema carry over from beta.1. An existing room name is a separate setting in Crestron Home.
 
@@ -8,7 +8,7 @@ This beta combines Apple TV remote control, one HDMI source, the touch panel app
 
 ## Installation
 
-In Driver Feed Installer, select **Include prerelease** and search for `AppleTVCrestronDriverV2`. Use the Windows uploader in `AppleTVCrestronDriverV2-Installer.zip` or sideload `AppleTVCrestronNativeVideoDriver.pkg` directly. The [user guide](HELP.md) covers both paths. Crestron Home treats the new model as a separate catalogue entry. Existing beta.1 users should follow the [beta.1 migration steps](HELP.md#move-from-beta1-to-beta2) to replace the old instance and reconnect routing and Quick Actions. Existing 1.x users should follow the [V1 migration procedure](HELP.md#migrate-from-v1).
+In Driver Feed Installer, select **Include prerelease** and search for `CrestronHomeDriver.Apple.AppleTVCrestronDriverV2`. Use the Windows uploader in `AppleTVCrestronDriverV2-Installer.zip` or sideload `AppleTVCrestronNativeVideoDriver.pkg` directly. The [user guide](HELP.md) covers both paths. Crestron Home treats the new model as a separate catalogue entry. Existing beta.1 users should follow the [beta.1 migration steps](HELP.md#move-from-beta1-to-beta2) to replace the old instance and reconnect routing and Quick Actions. Existing 1.x users should follow the [V1 migration procedure](HELP.md#migrate-from-v1).
 
 ## Beta.2 validation
 
