@@ -27,7 +27,17 @@ internal sealed class AppleTvVideoServerLogic
 
 	private readonly IAppleTvDriverHost _host;
 	private readonly Func<IAppleTvDriverHost> _currentHostAccessor;
-	private readonly Func<TimeSpan, Task> _delay;
+	private static readonly int[] RetryDelaysSeconds = [2, 5, 10, 20, 30];
+	private readonly Func<TimeSpan, CancellationToken, Task> _delay;
+	private readonly object _recoveryLock = new ();
+	private ConnectionRecovery _activeRecovery;
+
+	private sealed class ConnectionRecovery (IAppleTvProtocol protocol)
+		{
+		internal readonly IAppleTvProtocol Protocol = protocol;
+		internal bool ConfigurationRequested;
+		internal bool DisconnectReported;
+		}
 	private readonly IAppleTvDiscovery _discovery;
 
 	private AppleTvStoredDevice _storedDevice;
@@ -49,8 +59,8 @@ internal sealed class AppleTvVideoServerLogic
 	/// successfully, but the resulting description update is invisible to Crestron Home.
 	/// </param>
 	/// <param name="delay">
-	/// Used by <see cref="HandleCompanionDisconnectedAsync"/> to wait out its bounded backoff
-	/// schedule. Defaults to a real <see cref="Task.Delay(TimeSpan)"/> wait; tests supply a fake that
+	/// Used by <see cref="RunConnectionRecoveryAsync"/> to wait out its capped backoff
+	/// schedule. Defaults to a real <see cref="Task.Delay(TimeSpan, CancellationToken)"/> wait; tests supply a fake that
 	/// records the requested durations and returns synchronously instead of actually waiting.
 	/// </param>
 	/// <param name="discovery">
@@ -59,11 +69,11 @@ internal sealed class AppleTvVideoServerLogic
 	/// network access.
 	/// </param>
 	/// <param name="credentialStore">Optional shared credential store; defaults to the driver's normal persistent store.</param>
-	internal AppleTvVideoServerLogic (IAppleTvDriverHost host, Func<IAppleTvDriverHost> currentHostAccessor, Func<TimeSpan, Task> delay = null, IAppleTvDiscovery discovery = null, ICredentialFileStore credentialStore = null)
+	internal AppleTvVideoServerLogic (IAppleTvDriverHost host, Func<IAppleTvDriverHost> currentHostAccessor, Func<TimeSpan, CancellationToken, Task> delay = null, IAppleTvDiscovery discovery = null, ICredentialFileStore credentialStore = null)
 		{
 		_host = host ?? throw new ArgumentNullException (nameof (host));
 		_currentHostAccessor = currentHostAccessor ?? throw new ArgumentNullException (nameof (currentHostAccessor));
-		_delay = delay ?? (duration => Task.Delay (duration));
+		_delay = delay ?? Task.Delay;
 		_discovery = discovery ?? new AppleTvMulticastDiscoveryAdapter ();
 		_credentialStore = credentialStore ?? new CrestronCredentialFileStore (_host.BaseModel);
 		}
@@ -148,77 +158,75 @@ internal sealed class AppleTvVideoServerLogic
 			}
 		}
 
-	// Companion Link has no built-in keepalive/reconnect (confirmed against
-	// AppleTVControlLibrary v1.1.4's CompanionApi.ConnectionClosed doc
-	// remarks: "this library does not implement automatic reconnection;
-	// consumers that want to reconnect must do so themselves"). Once the
-	// session's TCP connection drops or its frame transport faults (e.g. a
-	// transient Wi-Fi/network blip), AppleTvCompanionSession reports it once
-	// and never retries on its own; without this handler the device would
-	// stay offline in Crestron Home until the user manually reloads the
-	// driver. This is only invoked for an unexpected fault (never for our
-	// own intentional session teardown), matching the AppleTV.Remote.Wpf
-	// reference host's ConnectionClosed handling, including its bounded,
-	// increasing retry schedule (2s/5s/10s/20s/30s) that gives up rather
-	// than retrying forever once the device stays unreachable.
-	//
-	// The retry scheduler takes a reconnect callback so the timing and stale-instance checks
-	// can be tested independently of the discovery and connection orchestration below.
-	internal async Task HandleCompanionDisconnectedAsync (IAppleTvProtocol protocol, Func<IAppleTvProtocol, Task> reconfigure)
+	// One worker handles startup, a reload during an outage, and a lost Companion session.
+	// New configuration requests can arrive while a previous connection attempt is unwinding.
+	internal async Task RunConnectionRecoveryAsync (IAppleTvProtocol protocol, Func<Task<bool>> configure, bool afterDisconnect, CancellationToken cancellationToken)
 		{
+		bool IsCurrent () => !cancellationToken.IsCancellationRequested
+			&& ReferenceEquals (AppleTvPairingSessionState.Instance.CurrentProtocol, protocol);
+
+		ConnectionRecovery recovery;
+		lock (_recoveryLock)
+			{
+			if (!IsCurrent ())
+				return;
+			if (ReferenceEquals (_activeRecovery?.Protocol, protocol))
+				{
+				_activeRecovery.ConfigurationRequested |= !afterDisconnect;
+				_activeRecovery.DisconnectReported |= afterDisconnect;
+				return;
+				}
+			recovery = _activeRecovery = new ConnectionRecovery (protocol);
+			}
+
+		int delayIndex = 0;
+		bool wait = afterDisconnect;
 		try
 			{
-			LogDiagnostic ("Companion Link session disconnected unexpectedly; attempting to reconnect.");
-			TimeSpan[] retryDelays =
-				[
-				TimeSpan.FromSeconds (2),
-				TimeSpan.FromSeconds (5),
-				TimeSpan.FromSeconds (10),
-				TimeSpan.FromSeconds (20),
-				TimeSpan.FromSeconds (30),
-				];
-
-			for (int attempt = 1; attempt <= retryDelays.Length; attempt++)
+			while (IsCurrent ())
 				{
-				// A newer driver instance may have since taken over (e.g. the
-				// user edited configuration during the outage); stop retrying
-				// on this now-superseded instance rather than racing it.
-				if (!ReferenceEquals (AppleTvPairingSessionState.Instance.CurrentProtocol, protocol))
+				if (wait)
 					{
-					LogDiagnostic ("Abandoning reconnect attempts because a newer driver instance has since taken over.");
-					return;
+					int seconds = RetryDelaysSeconds[delayIndex];
+					LogDiagnostic ($"Retrying the saved Apple TV connection in {seconds} seconds.");
+					await _delay (TimeSpan.FromSeconds (seconds), cancellationToken).ConfigureAwait (false);
+					if (!IsCurrent ())
+						return;
+					delayIndex = Math.Min (delayIndex + 1, RetryDelaysSeconds.Length - 1);
 					}
 
-				await _delay (retryDelays[attempt - 1]).ConfigureAwait (false);
-
-				if (!ReferenceEquals (AppleTvPairingSessionState.Instance.CurrentProtocol, protocol))
+				bool retry = await configure ().ConfigureAwait (false);
+				lock (_recoveryLock)
 					{
-					LogDiagnostic ("Abandoning reconnect attempts because a newer driver instance has since taken over.");
-					return;
-					}
-
-				try
-					{
-					LogDiagnostic ($"Reconnect attempt {attempt} of {retryDelays.Length}.");
-					await reconfigure (protocol).ConfigureAwait (false);
-					if (protocol.IsConnected)
+					if (!IsCurrent ())
+						return;
+					bool reconfigure = recovery.ConfigurationRequested;
+					bool disconnected = recovery.DisconnectReported && !protocol.IsConnected;
+					recovery.ConfigurationRequested = false;
+					recovery.DisconnectReported = false;
+					if (!retry && !reconfigure && !disconnected)
 						{
-						LogDiagnostic ("Reconnected successfully.");
+						_activeRecovery = null;
 						return;
 						}
-					}
-				catch (Exception exception)
-					{
-					LogDiagnostic ($"Reconnect attempt {attempt} failed.");
-					LogException (exception);
+					wait = !reconfigure;
+					if (reconfigure)
+						delayIndex = 0;
 					}
 				}
-
-			LogDiagnostic ("Could not reconnect to the Apple TV after repeated attempts; reload the driver to retry manually.");
 			}
+		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }
 		catch (Exception exception)
 			{
 			LogException (exception);
+			}
+		finally
+			{
+			lock (_recoveryLock)
+				{
+				if (ReferenceEquals (_activeRecovery, recovery))
+					_activeRecovery = null;
+				}
 			}
 		}
 
@@ -491,18 +499,11 @@ internal sealed class AppleTvVideoServerLogic
 	// not-found/discovered/paired status. 'connect' performs the actual Companion Link
 	// connect and bridge-server startup, which still requires the concrete protocol type
 	// and therefore stays in AppleTvVideoServer.
-	internal async Task ConfigureAppleTvAsync (IAppleTvProtocol protocol, string appleTvName, Func<IAppleTvProtocol, AppleTvStoredDevice, string, int, Task> connect)
+	internal async Task<bool> ConfigureAppleTvAsync (IAppleTvProtocol protocol, string appleTvName, Func<IAppleTvProtocol, AppleTvStoredDevice, string, int, Task> connect, CancellationToken cancellationToken)
 		{
 		AppleTvPairingSessionState session = AppleTvPairingSessionState.Instance;
 
-		// Captured once, at the start of this specific pass: identifies the
-		// CancellationTokenSource that was current (i.e. belongs to this
-		// pass's own driver instance) when this call began. Initialize()
-		// cancels and replaces session.ConfigureCancellation every time it
-		// runs, so a still-running older pass keeps observing its own,
-		// now-cancelled token even after a newer instance has replaced
-		// session.ConfigureCancellation with a fresh one for itself.
-		CancellationToken cancellationToken = session.ConfigureCancellation.Token;
+		bool retryPairedConnection = false;
 
 		// Crestron Home can recreate this driver instance again while an older
 		// instance's BeginPairingAsync/CompletePairingAsync (guarded by
@@ -530,10 +531,10 @@ internal sealed class AppleTvVideoServerLogic
 		// clobbering a concurrently-completing pairing handshake) is instead
 		// avoided below by checking whether a pairing session is active
 		// before attempting the saved-endpoint connect.
-		await session.Gate.WaitAsync ().ConfigureAwait (false);
+		await session.Gate.WaitAsync (cancellationToken).ConfigureAwait (false);
 		_ = session.Gate.Release ();
 
-		await session.ConfigureGate.WaitAsync ().ConfigureAwait (false);
+		await session.ConfigureGate.WaitAsync (cancellationToken).ConfigureAwait (false);
 		try
 			{
 			// A newer instance may have already started (and even finished)
@@ -546,7 +547,7 @@ internal sealed class AppleTvVideoServerLogic
 			if (cancellationToken.IsCancellationRequested)
 				{
 				LogDiagnostic ("Skipping this pass because a newer driver instance has since taken over configuration.");
-				return;
+				return false;
 				}
 
 			AppleTvStoredDevice device = LoadStoredDevice ();
@@ -589,7 +590,7 @@ internal sealed class AppleTvVideoServerLogic
 					{
 					LogDiagnostic ("No Apple TV name is configured and device settings do not contain a discovered or paired identity.");
 					SetBlankNameStatus ();
-					return;
+					return false;
 					}
 
 				device = AppleTvStoredDevice.LoadForName (appleTvName, _credentialStore);
@@ -610,22 +611,25 @@ internal sealed class AppleTvVideoServerLogic
 					}
 				}
 
-			if (device is not null && device.IsPaired)
+			retryPairedConnection = device?.IsPaired == true;
+			if (retryPairedConnection)
 				{
+				if (session.Pairing is not null)
+					return true;
 				try
 					{
 					LogDiagnostic ($"Attempting saved endpoint for '{device.Name}' at {device.Address}:{device.Port}.");
 					await connect (protocol, device, device.Address, device.Port).ConfigureAwait (false);
 					if (cancellationToken.IsCancellationRequested)
-						return;
+						return false;
 					LogDiagnostic ($"Connected to '{device.Name}' using its saved endpoint.");
 					SetPairedStatus (device.Name);
-					return;
+					return false;
 					}
 				catch (Exception exception)
 					{
 					if (cancellationToken.IsCancellationRequested)
-						return;
+						return false;
 					LogDiagnostic ($"Saved endpoint failed for '{device.Name}'; starting endpoint recovery.");
 					LogException (exception);
 					}
@@ -644,13 +648,13 @@ internal sealed class AppleTvVideoServerLogic
 				{
 				LogDiagnostic ($"'{device.Name}' was already discovered and awaits Pair Now; skipping a redundant discovery scan.");
 				SetDiscoveredUnpairedStatus (device.Name);
-				return;
+				return false;
 				}
 
 			if (string.IsNullOrWhiteSpace (appleTvName))
 				{
 				LogDiagnostic ("A paired Apple TV endpoint failed, but no Apple TV name is available for discovery recovery.");
-				return;
+				return false;
 				}
 
 			CompanionDiscoveryResult discovered;
@@ -674,17 +678,22 @@ internal sealed class AppleTvVideoServerLogic
 			if (cancellationToken.IsCancellationRequested)
 				{
 				LogDiagnostic ("Discarding this discovery result because a newer driver instance has since taken over configuration.");
-				return;
+				return false;
 				}
 
 			if (discovered is null || discovered.Address is null)
 				{
+				if (retryPairedConnection)
+					{
+					SetAppleTvNameStatus ($"'{device.Name}' is paired. Waiting for the Apple TV to rejoin the network.");
+					return true;
+					}
 				LogDiagnostic (device is null
 					? $"Discovery did not find '{appleTvName}'."
 					: "Discovery did not find the known Apple TV identity.");
 				LogException (new InvalidOperationException ("The required Apple TV was not found by Companion Link discovery."));
 				SetNotFoundStatus (appleTvName);
-				return;
+				return false;
 				}
 
 			LogDiagnostic ($"Discovery resolved '{discovered.Name}' at {discovered.Address}:{discovered.Port}.");
@@ -695,88 +704,35 @@ internal sealed class AppleTvVideoServerLogic
 					{
 					LogDiagnostic ($"Discovered identity for '{discovered.Name}' does not match the stored pairing.");
 					LogException (new InvalidOperationException ("The discovered Apple TV does not match the paired device identity."));
-					return;
-					}
-
-				// The in-memory 'device' already holds whatever credentials were most
-				// recently loaded/saved, so validate them directly at the freshly
-				// discovered address first - there is nothing on disk that isn't
-				// already reflected here. Only if that fails do we reload from disk
-				// below, in case a concurrent Pair Now/PairingPin completion (on this
-				// or a recreated instance) saved newer credentials while the discovery
-				// scan above was in flight.
-				try
-					{
-					await connect (protocol, device, discovered.Address.ToString (), discovered.Port).ConfigureAwait (false);
-					if (cancellationToken.IsCancellationRequested)
-						return;
-					LogDiagnostic ($"Connected to '{device.Name}' using its current stored credentials.");
-					device.Address = discovered.Address.ToString ();
-					device.Port = discovered.Port;
-					device.Name = discovered.Name;
-					SaveStoredDevice (device);
-					SetPairedStatus (device.Name);
-					return;
-					}
-				catch (Exception exception)
-					{
-					if (cancellationToken.IsCancellationRequested)
-						return;
-					LogDiagnostic ($"Current stored credentials for '{device.Name}' failed to connect at the discovered endpoint; checking for a newer pairing before continuing recovery.");
-					LogException (exception);
-					}
-
-				AppleTvStoredDevice currentDevice = AppleTvStoredDevice.LoadForName (device.Name, _credentialStore);
-				if (currentDevice is not null && currentDevice.IsPaired)
-					{
-					try
-						{
-						await connect (protocol, currentDevice, discovered.Address.ToString (), discovered.Port).ConfigureAwait (false);
-						if (cancellationToken.IsCancellationRequested)
-							return;
-						currentDevice.Address = discovered.Address.ToString ();
-						currentDevice.Port = discovered.Port;
-						currentDevice.Name = discovered.Name;
-						SaveStoredDevice (currentDevice);
-						LogDiagnostic ($"Connected to '{currentDevice.Name}' using its current stored credentials.");
-						SetPairedStatus (currentDevice.Name);
-						return;
-						}
-					catch (Exception exception)
-						{
-						if (cancellationToken.IsCancellationRequested)
-							return;
-						LogDiagnostic ($"Reloaded stored credentials for '{currentDevice.Name}' also failed to connect; continuing endpoint recovery.");
-						LogException (exception);
-						}
-
-					device = currentDevice;
+					return false;
 					}
 
 				string discoveredAddress = discovered.Address.ToString ();
-				bool endpointChanged = !string.Equals (device.Address, discoveredAddress, StringComparison.Ordinal)
-					|| device.Port != discovered.Port
-					|| !string.Equals (device.Name, discovered.Name, StringComparison.Ordinal);
-
-				if (endpointChanged)
+				try
 					{
-					LogDiagnostic ($"Endpoint refreshed for '{device.Name}'; reconnecting.");
+					await connect (protocol, device, discoveredAddress, discovered.Port).ConfigureAwait (false);
 					}
-				else
+				catch (Exception) when (!cancellationToken.IsCancellationRequested)
 					{
-					LogDiagnostic ($"Discovered endpoint for '{device.Name}' is unchanged; reconnecting without rewriting stored credentials.");
+					// A pairing may have completed while discovery was in flight. Only try
+					// newly saved credentials for the same identity on the discovered endpoint.
+					AppleTvStoredDevice updated = AppleTvStoredDevice.LoadForName (device.Name, _credentialStore);
+					if (updated?.IsPaired != true || !string.Equals (updated.UniqueId, device.UniqueId, StringComparison.Ordinal)
+						|| HasSamePairing (updated, device))
+						throw;
+					await connect (protocol, updated, discoveredAddress, discovered.Port).ConfigureAwait (false);
+					device = updated;
 					}
 
-				await connect (protocol, device, discoveredAddress, discovered.Port).ConfigureAwait (false);
 				if (cancellationToken.IsCancellationRequested)
-					return;
+					return false;
 				device.Address = discoveredAddress;
 				device.Port = discovered.Port;
-				device.Name = discovered.Name;
+				device.Name = appleTvName;
 				SaveStoredDevice (device);
 				LogDiagnostic ($"Connected to '{device.Name}' after endpoint recovery.");
 				SetPairedStatus (device.Name);
-				return;
+				return false;
 				}
 
 			// The Apple TV was discovered on the network but has no stored pairing credentials
@@ -788,7 +744,7 @@ internal sealed class AppleTvVideoServerLogic
 				{
 				LogDiagnostic ($"Discovery for '{appleTvName}' completed after pairing already succeeded elsewhere; keeping the paired credentials.");
 				SaveStoredDevice (existingDevice);
-				return;
+				return false;
 				}
 
 			// Persist the discovered identity (name/address/port/unique id) so pairing,
@@ -807,19 +763,33 @@ internal sealed class AppleTvVideoServerLogic
 			SaveStoredDevice (discoveredDevice);
 			SetDiscoveredUnpairedStatus (discovered.Name);
 			LogDiagnostic ($"Discovered but unpaired identity persisted for '{discovered.Name}'; awaiting Pair Now.");
+			return false;
 			}
 		catch (Exception exception)
 			{
+			if (cancellationToken.IsCancellationRequested)
+				return false;
 			LogException (exception);
+			if (retryPairedConnection)
+				{
+				SetAppleTvNameStatus ($"'{appleTvName}' is paired. Retrying its Companion connection.");
+				return true;
+				}
 			SetAppleTvNameStatus ($"The Apple TV name could not be validated: {exception.Message}");
 			SetPairNowStatus ("The Apple TV name could not be validated; pairing cannot start.");
 			SetPairingPinStatus ("The Apple TV name could not be validated; a pairing code cannot be entered.");
+			return false;
 			}
 		finally
 			{
 			_ = session.ConfigureGate.Release ();
 			}
 		}
+
+	private static bool HasSamePairing (AppleTvStoredDevice left, AppleTvStoredDevice right) =>
+		left.AtvId.SequenceEqual (right.AtvId) && left.ClientId.SequenceEqual (right.ClientId)
+		&& left.Ltpk.SequenceEqual (right.Ltpk) && left.Ltsk.SequenceEqual (right.Ltsk)
+		&& string.Equals (left.StableIdentifier, right.StableIdentifier, StringComparison.Ordinal);
 
 	private void LogDiagnostic (string message) => _host.LogDiagnostic (message);
 

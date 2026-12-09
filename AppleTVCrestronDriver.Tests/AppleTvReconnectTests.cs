@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 using AppleTV.CrestronDriver;
@@ -17,119 +18,122 @@ using Assert = NUnit.Framework.Legacy.ClassicAssert;
 
 namespace AppleTVCrestronDriver.Tests;
 
-/// <summary>
-/// Covers <see cref="AppleTvVideoServerLogic.HandleCompanionDisconnectedAsync"/>'s bounded backoff
-/// retry schedule off-box, including abandoning the schedule when a newer driver instance has taken
-/// over and stopping as soon as reconnection succeeds.
-/// </summary>
-[TestFixture]
+[TestFixture, NonParallelizable]
 public sealed class AppleTvReconnectTests
 	{
-	[SetUp]
-	public void Setup ()
+	[TearDown]
+	public void TearDown ()
 		{
 		AppleTvPairingSessionState.Instance.CurrentProtocol = null;
-		AppleTvPairingSessionState.Instance.CurrentDriver = null;
 		}
 
 	[Test]
-	public async Task Reconnect_follows_the_bounded_backoff_schedule ()
-		{
-		var delays = new List<TimeSpan> ();
-		var host = new FakeDriverHost ();
-		var protocol = new FakeProtocol { AppleTvName = "Lounge", IsConnected = false };
-		AppleTvPairingSessionState.Instance.CurrentProtocol = protocol;
-
-		var logic = new AppleTvVideoServerLogic (host, () => host, duration =>
-			{
-				delays.Add (duration);
-				return Task.CompletedTask;
-			});
-
-		await logic.HandleCompanionDisconnectedAsync (protocol, _ => Task.CompletedTask);
-
-		CollectionAssert.AreEqual (
-			new[] { 2, 5, 10, 20, 30 }.Select (seconds => TimeSpan.FromSeconds (seconds)).ToArray (),
-			delays);
-		Assert.IsTrue (host.Log.Any (m => m.Contains ("Could not reconnect")));
-		}
-
-	[Test]
-	public async Task Reconnect_abandons_when_a_newer_instance_takes_over ()
-		{
-		var delays = new List<TimeSpan> ();
-		var host = new FakeDriverHost ();
-		var stale = new FakeProtocol { AppleTvName = "Lounge" };
-		AppleTvPairingSessionState.Instance.CurrentProtocol = new FakeProtocol ();
-
-		var logic = new AppleTvVideoServerLogic (host, () => host, duration =>
-			{
-				delays.Add (duration);
-				return Task.CompletedTask;
-			});
-
-		await logic.HandleCompanionDisconnectedAsync (stale, _ => Task.CompletedTask);
-
-		Assert.AreEqual (0, delays.Count, "A superseded instance must not retry at all.");
-		Assert.IsTrue (host.Log.Any (m => m.Contains ("newer driver instance")));
-		}
-
-	[Test]
-	public async Task Reconnect_stops_as_soon_as_the_connection_is_restored ()
-		{
-		var delays = new List<TimeSpan> ();
-		var host = new FakeDriverHost ();
-		var protocol = new FakeProtocol { AppleTvName = "Lounge" };
-		AppleTvPairingSessionState.Instance.CurrentProtocol = protocol;
-
-		var logic = new AppleTvVideoServerLogic (host, () => host, duration =>
-			{
-				delays.Add (duration);
-				return Task.CompletedTask;
-			});
-
-		await logic.HandleCompanionDisconnectedAsync (protocol, p =>
-			{
-				((FakeProtocol)p).IsConnected = true;
-				return Task.CompletedTask;
-			});
-
-		Assert.AreEqual (1, delays.Count);
-		Assert.IsTrue (host.Log.Any (m => m.Contains ("Reconnected successfully")));
-		}
-
-	[Test]
-	public async Task Reconnect_abandons_when_replaced_during_backoff ()
+	public async Task DisposedDriverStopsDuringRetryDelay ()
 		{
 		var host = new FakeDriverHost ();
 		var protocol = new FakeProtocol ();
 		AppleTvPairingSessionState.Instance.CurrentProtocol = protocol;
-		var logic = new AppleTvVideoServerLogic (host, () => host, duration =>
+		using var cancellation = new CancellationTokenSource ();
+		var logic = new AppleTvVideoServerLogic (host, () => host, (_, token) =>
 			{
-			AppleTvPairingSessionState.Instance.CurrentProtocol = new FakeProtocol ();
-			return Task.CompletedTask;
+			cancellation.Cancel ();
+			return Task.FromCanceled (token);
 			});
 		int attempts = 0;
-		await logic.HandleCompanionDisconnectedAsync (protocol, p => { attempts++; return Task.CompletedTask; });
+		await logic.RunConnectionRecoveryAsync (protocol, () => { attempts++; return Task.FromResult (true); }, true, cancellation.Token);
 		Assert.AreEqual (0, attempts);
 		}
+
 	[Test]
-	public async Task Reconnect_retries_after_a_failed_attempt ()
+	public async Task ANewProtocolCanRecoverBeforeThePreviousRetryWakes ()
+		{
+		var host = new FakeDriverHost ();
+		var oldProtocol = new FakeProtocol ();
+		var current = new FakeProtocol ();
+		AppleTvPairingSessionState.Instance.CurrentProtocol = oldProtocol;
+		var delay = new TaskCompletionSource<bool> (TaskCreationOptions.RunContinuationsAsynchronously);
+		var logic = new AppleTvVideoServerLogic (host, () => host, (_, _) => delay.Task);
+		int staleAttempts = 0;
+		Task oldRecovery = logic.RunConnectionRecoveryAsync (oldProtocol,
+			() => { staleAttempts++; return Task.FromResult (false); }, true, CancellationToken.None);
+		AppleTvPairingSessionState.Instance.CurrentProtocol = current;
+		int currentAttempts = 0;
+		await logic.RunConnectionRecoveryAsync (current,
+			() => { currentAttempts++; current.IsConnected = true; return Task.FromResult (false); }, false, CancellationToken.None);
+		delay.SetResult (true);
+		await oldRecovery;
+		Assert.AreEqual (0, staleAttempts);
+		Assert.AreEqual (1, currentAttempts);
+		}
+
+	[Test]
+	public async Task DuplicateDisconnectKeepsOneWorkerAndStopsOnRecovery ()
 		{
 		var host = new FakeDriverHost ();
 		var protocol = new FakeProtocol ();
 		AppleTvPairingSessionState.Instance.CurrentProtocol = protocol;
-		var logic = new AppleTvVideoServerLogic (host, () => host, duration => Task.CompletedTask);
+		var delay = new TaskCompletionSource<bool> (TaskCreationOptions.RunContinuationsAsynchronously);
+		var logic = new AppleTvVideoServerLogic (host, () => host, (_, _) => delay.Task);
 		int attempts = 0;
-		await logic.HandleCompanionDisconnectedAsync (protocol, p =>
+		Task<bool> Connect ()
 			{
-			if (++attempts == 1) throw new InvalidOperationException ("Transient connection failure");
+			attempts++;
 			protocol.IsConnected = true;
+			return Task.FromResult (false);
+			}
+		Task recovery = logic.RunConnectionRecoveryAsync (protocol, Connect, true, CancellationToken.None);
+		await logic.RunConnectionRecoveryAsync (protocol, Connect, true, CancellationToken.None);
+		delay.SetResult (true);
+		await recovery;
+		Assert.AreEqual (1, attempts);
+		}
+
+	[Test]
+	public async Task DisconnectDuringStartupCompletionUsesBackoff ()
+		{
+		var host = new FakeDriverHost ();
+		var protocol = new FakeProtocol ();
+		AppleTvPairingSessionState.Instance.CurrentProtocol = protocol;
+		var delays = new List<TimeSpan> ();
+		var logic = new AppleTvVideoServerLogic (host, () => host, (delay, _) =>
+			{
+			delays.Add (delay);
 			return Task.CompletedTask;
 			});
+		int attempts = 0;
+		async Task<bool> Connect ()
+			{
+			protocol.IsConnected = true;
+			if (++attempts == 1)
+				{
+				protocol.IsConnected = false;
+				await logic.RunConnectionRecoveryAsync (protocol, Connect, true, CancellationToken.None);
+				}
+			return false;
+			}
+		await logic.RunConnectionRecoveryAsync (protocol, Connect, false, CancellationToken.None);
 		Assert.AreEqual (2, attempts);
-		Assert.IsTrue (host.Log.Any (line => line.Contains ("Reconnected successfully")));
+		CollectionAssert.AreEqual (new[] { TimeSpan.FromSeconds (2) }, delays);
 		}
+
+	[Test]
+	public async Task ReloadOfAnUnpairedDeviceDoesNotScheduleReconnects ()
+		{
+		var host = new FakeDriverHost ();
+		var protocol = new FakeProtocol ();
+		AppleTvPairingSessionState.Instance.CurrentProtocol = protocol;
+		int delays = 0;
+		var logic = new AppleTvVideoServerLogic (host, () => host, (_, _) =>
+			{
+			delays++;
+			return Task.CompletedTask;
+			});
+		await logic.RunConnectionRecoveryAsync (protocol,
+			() => logic.ConfigureAppleTvAsync (protocol, "", (_, _, _, _) => throw new InvalidOperationException (), CancellationToken.None),
+			false, CancellationToken.None);
+		Assert.AreEqual (0, delays);
+		}
+
 	private sealed class FakeDriverHost : IAppleTvDriverHost
 		{
 		internal readonly List<string> Log = [];

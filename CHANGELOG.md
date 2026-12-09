@@ -11,6 +11,14 @@ under the same version tag.
 
 This changelog records shipped features, fixes, compatibility and runtime dependency changes. See [development and validation history](DEVELOPMENT-HISTORY.md) for tests, CI, build tooling and work not yet released.
 
+## 1.5.2 - 2026-12-10
+
+### Fixed
+
+- Detect a Companion Link session that stays open but stops responding after the Apple TV loses mains power.
+- Keep trying to reconnect after a disconnect or a reload during an outage. The delay between attempts is capped at 30 seconds.
+- Preserve the saved pairing while rediscovering and retaining the verified Companion endpoint.
+
 ## [1.5.1](https://github.com/oznetmaster/AppleTVCrestronDriver/releases/tag/v1.5.1) - 2026-11-10
 
 - Use AppleTVControlLibrary and Discovery 2.2.8.

@@ -28,6 +28,7 @@ public sealed class AppleTvVideoServer : ABasicVideoServer, ICloudConnected, ISe
 	// is passed as the accessor so ModifyUserAttribute calls keep routing to whichever driver instance
 	// Crestron Home currently holds a live reference to, exactly as before this was extracted.
 	private readonly AppleTvVideoServerLogic _logic;
+	private CancellationTokenSource _configurationCancellation;
 
 	/// <summary>
 	/// Creates the driver instance.
@@ -64,11 +65,14 @@ public sealed class AppleTvVideoServer : ABasicVideoServer, ICloudConnected, ISe
 			EnableLogging = InternalEnableLogging,
 			CustomLogger = InternalCustomLogger
 			};
-		protocol.AppleTvNameChanged += appleTvName => _ = HandleAppleTvNameChangedAsync (protocol, appleTvName);
+		var configurationCancellation = new CancellationTokenSource ();
+		CancellationToken configurationToken = configurationCancellation.Token;
+		System.Threading.Interlocked.Exchange (ref _configurationCancellation, configurationCancellation)?.Cancel ();
+		protocol.AppleTvNameChanged += appleTvName => _ = HandleAppleTvNameChangedAsync (protocol, appleTvName, configurationToken);
 		protocol.PairingPinChanged += pairingPin => _ = HandlePairingPinChangedAsync (protocol, pairingPin);
 		protocol.PairNowRequested += () => _ = HandlePairNowRequestedAsync ();
 		protocol.PairNowTurnedOff += () => HandlePairNowTurnedOff (protocol);
-		protocol.CompanionDisconnected += () => _ = HandleCompanionDisconnectedAsync (protocol);
+		protocol.CompanionDisconnected += () => _ = ConfigureAppleTvAsync (protocol, configurationToken, afterDisconnect: true);
 		protocol.StateChange += StateChange;
 		protocol.RxOut += SendRxOut;
 
@@ -95,24 +99,12 @@ public sealed class AppleTvVideoServer : ABasicVideoServer, ICloudConnected, ISe
 		// connected-state notification to whichever instance is current when
 		// it completes, not to itself, or the device is left showing offline
 		// despite a fully successful connect.
-		AppleTvPairingSessionState.Instance.CurrentProtocol = protocol;
-		AppleTvPairingSessionState.Instance.CurrentDriver = this;
-
-		// Cancel whatever ConfigureAppleTvAsync pass the previous, now-
-		// superseded instance may still have in flight. AppleTvName is
-		// RequiredForConnection: Before, so Crestron Home reinitializes the
-		// driver in direct response to the user editing it - but does not
-		// itself stop the old instance's in-flight discovery/connect work,
-		// which keeps running and eventually calls its own SetXxxStatus and
-		// ConnectCompanionAsync redundantly alongside the new instance's own
-		// replay-triggered pass for what is, from the user's perspective, a
-		// single edit. Cancelling the old pass here (and disposing its
-		// token source) means it observes the cancellation the next time it
-		// checks (see ConfigureAppleTvAsync) and quietly stops instead of
-		// racing the new instance to completion.
-		AppleTvPairingSessionState.Instance.ConfigureCancellation?.Cancel ();
-		AppleTvPairingSessionState.Instance.ConfigureCancellation?.Dispose ();
-		AppleTvPairingSessionState.Instance.ConfigureCancellation = new CancellationTokenSource ();
+		AppleTvPairingSessionState session = AppleTvPairingSessionState.Instance;
+		AppleTvVideoServer previous = session.CurrentDriver;
+		session.CurrentProtocol = protocol;
+		session.CurrentDriver = this;
+		if (!ReferenceEquals (previous, this))
+			previous?._configurationCancellation?.Cancel ();
 
 		protocol.Initialize (VideoServerData);
 		VideoServerProtocol = protocol;
@@ -146,7 +138,7 @@ public sealed class AppleTvVideoServer : ABasicVideoServer, ICloudConnected, ISe
 		// configured value to replay.
 		if (string.IsNullOrWhiteSpace (protocol.AppleTvName))
 			{
-			_ = ConfigureAppleTvAsync (protocol, protocol.AppleTvName);
+			_ = ConfigureAppleTvAsync (protocol, configurationToken);
 			}
 		}
 
@@ -190,6 +182,7 @@ public sealed class AppleTvVideoServer : ABasicVideoServer, ICloudConnected, ISe
 			_bridgeHandlerRegistration?.ClearIfCurrent ();
 			}
 
+		_configurationCancellation?.Cancel ();
 		base.Dispose ();
 		}
 
@@ -198,10 +191,12 @@ public sealed class AppleTvVideoServer : ABasicVideoServer, ICloudConnected, ISe
 	// SetUserAttribute. Every path must therefore be wrapped in try/catch so that
 	// nothing throws synchronously into the SDK's callback and no exception,
 	// synchronous or asynchronous, is ever left unobserved.
-	private async Task HandleAppleTvNameChangedAsync (IAppleTvProtocol protocol, string appleTvName)
+	private async Task HandleAppleTvNameChangedAsync (AppleTvVideoServerProtocol protocol, string appleTvName, CancellationToken cancellationToken)
 		{
 		try
 			{
+			if (cancellationToken.IsCancellationRequested)
+				return;
 			LogDiagnostic ($"Apple TV name configured as '{appleTvName}'.");
 
 			// Crestron Home replays every configuration attribute, including
@@ -216,10 +211,7 @@ public sealed class AppleTvVideoServer : ABasicVideoServer, ICloudConnected, ISe
 				ClearPairing ();
 				}
 
-			// ConfigureAppleTvAsync still needs the concrete protocol type: it starts
-			// the bridge server (StartBridgeServer/BridgeCommandHandler), which is out
-			// of scope for IAppleTvProtocol until that seam is extracted too.
-			await ConfigureAppleTvAsync ((AppleTvVideoServerProtocol)protocol, appleTvName).ConfigureAwait (false);
+			await ConfigureAppleTvAsync (protocol, cancellationToken).ConfigureAwait (false);
 			}
 		catch (Exception exception)
 			{
@@ -287,31 +279,14 @@ public sealed class AppleTvVideoServer : ABasicVideoServer, ICloudConnected, ISe
 	// failure text was showing beforehand.
 	private void HandlePairNowTurnedOff (IAppleTvProtocol protocol) => _logic.HandlePairNowTurnedOff (protocol);
 
-	// Companion Link has no built-in keepalive/reconnect (confirmed against
-	// AppleTVControlLibrary v1.1.4's CompanionApi.ConnectionClosed doc
-	// remarks: "this library does not implement automatic reconnection;
-	// consumers that want to reconnect must do so themselves"). Once the
-	// session's TCP connection drops or its frame transport faults (e.g. a
-	// transient Wi-Fi/network blip), AppleTvCompanionSession reports it once
-	// and never retries on its own; without this handler the device would
-	// stay offline in Crestron Home until the user manually reloads the
-	// driver. This is only invoked for an unexpected fault (never for our
-	// own intentional session teardown - see
-	// AppleTvVideoServerProtocol.HandleSessionConnectionClosed), matching
-	// the AppleTV.Remote.Wpf reference host's ConnectionClosed handling,
-	// including its bounded, increasing retry schedule (2s/5s/10s/20s/30s)
-	// that gives up rather than retrying forever once the device stays
-	// unreachable.
-	private async Task HandleCompanionDisconnectedAsync (IAppleTvProtocol protocol)
-		=> await _logic.HandleCompanionDisconnectedAsync (
+	private Task ConfigureAppleTvAsync (AppleTvVideoServerProtocol protocol, CancellationToken cancellationToken, bool afterDisconnect = false)
+		=> _logic.RunConnectionRecoveryAsync (
 			protocol,
-			p => ConfigureAppleTvAsync (p, p.AppleTvName)).ConfigureAwait (false);
-
-	private async Task ConfigureAppleTvAsync (IAppleTvProtocol protocol, string appleTvName)
-		=> await _logic.ConfigureAppleTvAsync (
-			protocol,
-			appleTvName,
-			(p, device, address, port) => ConnectCompanionAsync ((AppleTvVideoServerProtocol)p, device, address, port)).ConfigureAwait (false);
+			() => _logic.ConfigureAppleTvAsync (protocol, protocol.AppleTvName,
+				(p, device, address, port) => ConnectCompanionAsync ((AppleTvVideoServerProtocol)p, device, address, port, cancellationToken),
+				cancellationToken),
+			afterDisconnect,
+			cancellationToken);
 
 	private async Task BeginPairingAsync () => await _logic.BeginPairingAsync ().ConfigureAwait (false);
 
@@ -321,7 +296,7 @@ public sealed class AppleTvVideoServer : ABasicVideoServer, ICloudConnected, ISe
 			pairingPin,
 			(p, device, address, port) => ConnectCompanionAsync ((AppleTvVideoServerProtocol)p, device, address, port)).ConfigureAwait (false);
 
-	private async Task ConnectCompanionAsync (AppleTvVideoServerProtocol protocol, AppleTvStoredDevice device, string address, int port)
+	private async Task ConnectCompanionAsync (AppleTvVideoServerProtocol protocol, AppleTvStoredDevice device, string address, int port, CancellationToken cancellationToken = default)
 		{
 #if DEBUG
 		LogDiagnostic ($"Starting Companion TCP connection to {address}:{port}.");
@@ -331,7 +306,9 @@ public sealed class AppleTvVideoServer : ABasicVideoServer, ICloudConnected, ISe
 			port,
 			device.ToCredentials (),
 			device.StableIdentifier,
-			device.Name).ConfigureAwait (false);
+			device.Name,
+			cancellationToken).ConfigureAwait (false);
+		cancellationToken.ThrowIfCancellationRequested ();
 		ClearPairing ();
 		LogDiagnostic ($"Companion session initialized for '{device.Name}'.");
 		StartBridgeServer (protocol, device.UniqueId);

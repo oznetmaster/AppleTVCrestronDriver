@@ -33,6 +33,7 @@ internal sealed class AppleTvVideoServerProtocol : AVideoServerProtocol, IAppleT
 	// direction's down/up state is independent, so an overlapping Press for a
 	// new direction cannot clobber the release bookkeeping for a previous one.
 	private AppleTvCompanionSession _session;
+	private AppleTvCompanionSession _reportedDisconnectedSession;
 	private readonly object _sessionLock = new ();
 	private readonly CancellationTokenSource _lifetimeCancellation = new ();
 	private bool _disposed;
@@ -107,8 +108,9 @@ internal sealed class AppleTvVideoServerProtocol : AVideoServerProtocol, IAppleT
 
 	void IAppleTvProtocol.SetCompanionConnectionState (bool connected) => SetCompanionConnectionState (connected);
 
-	internal async Task ConnectCompanionAsync (string address, int port, HapCredentials credentials, string stableIdentifier, string appleTvName)
+	internal async Task ConnectCompanionAsync (string address, int port, HapCredentials credentials, string stableIdentifier, string appleTvName, CancellationToken cancellationToken = default)
 		{
+		cancellationToken.ThrowIfCancellationRequested ();
 		int version = Interlocked.Increment (ref _connectionVersion);
 		AppleTvCompanionSession previous;
 		List<ArrowDirections> previousKeys;
@@ -122,22 +124,25 @@ internal sealed class AppleTvVideoServerProtocol : AVideoServerProtocol, IAppleT
 			SetCompanionConnectionState (false);
 			}
 		await RetireSessionAsync (previous, previousKeys).ConfigureAwait (false);
+		using var timeout = CancellationTokenSource.CreateLinkedTokenSource (_lifetimeCancellation.Token, cancellationToken);
+		timeout.CancelAfter (TimeSpan.FromSeconds (12));
 		AppleTvCompanionSession session = await AppleTvCompanionSession.ConnectAsync (
 			address,
 			port,
 			credentials,
 			stableIdentifier,
 			appleTvName,
-			_lifetimeCancellation.Token,
+			timeout.Token,
 			LogDiagnostic).ConfigureAwait (false);
 		lock (_sessionLock)
 			{
-			if (_disposed || version != Volatile.Read (ref _connectionVersion) || !session.IsConnected)
+			if (_disposed || cancellationToken.IsCancellationRequested || version != Volatile.Read (ref _connectionVersion) || !session.IsConnected)
 				{
 				session.Dispose ();
 				throw new OperationCanceledException ("The Apple TV connection was superseded.");
 				}
 			_session = session;
+			_reportedDisconnectedSession = null;
 			}
 
 		// Captures 'session' rather than reading _session at invocation time,
@@ -146,7 +151,7 @@ internal sealed class AppleTvVideoServerProtocol : AVideoServerProtocol, IAppleT
 		// recognized as stale and ignored instead of being misreported as the
 		// current connection dropping.
 		session.ConnectionStateChanged += connected => HandleSessionConnectionStateChanged (session, connected);
-		session.ConnectionClosed += exception => HandleSessionConnectionClosed (session, exception);
+		session.ConnectionClosed += _ => ReportCompanionDisconnected (session);
 		session.PowerStateChanged += isOn =>
 			{
 				if (ReferenceEquals (session, _session))
@@ -166,6 +171,13 @@ internal sealed class AppleTvVideoServerProtocol : AVideoServerProtocol, IAppleT
 			SetCompanionConnectionState (true);
 			SetPowerState (session.IsPoweredOn);
 			}
+
+		// A mains power cut can leave a TCP session half-open without a close event.
+		_ = AppleTvConnectionHealth.MonitorAsync (
+			() => IsCurrentCompanionSession (session),
+			() => session.Api.AppListAsync (),
+			() => ReportCompanionDisconnected (session),
+			_lifetimeCancellation.Token);
 
 		// ConnectAsync's initial best-effort power snapshot does not raise
 		// SystemStatusChanged even when it successfully learns the state, so
@@ -250,21 +262,24 @@ internal sealed class AppleTvVideoServerProtocol : AVideoServerProtocol, IAppleT
 		SetCompanionConnectionState (connected);
 		}
 
-	// CompanionApi.ConnectionClosed (library v1.1.4+) is the authoritative
-	// signal that the session's connection is gone. AppleTvCompanionSession
-	// unsubscribes from it in Dispose() before closing its socket, so by the
-	// time this fires at all it is never our own intentional teardown (e.g.
-	// ConnectCompanionAsync replacing this session) - it is always a genuine
-	// external closure, whether a clean remote close (Exception == null) or
-	// an unexpected fault (Exception != null - a transport/decrypt/dispatch
-	// failure). Both cases warrant an automatic reconnect.
-	private void HandleSessionConnectionClosed (AppleTvCompanionSession session, Exception exception)
+	private bool IsCurrentCompanionSession (AppleTvCompanionSession session)
 		{
-		if (!ReferenceEquals (session, _session))
-			{
-			return;
-			}
+		lock (_sessionLock)
+			return !_disposed && ReferenceEquals (AppleTvPairingSessionState.Instance.CurrentProtocol, this)
+				&& ReferenceEquals (session, _session) && !ReferenceEquals (session, _reportedDisconnectedSession);
+		}
 
+	private void ReportCompanionDisconnected (AppleTvCompanionSession session)
+		{
+		lock (_sessionLock)
+			{
+			if (!IsCurrentCompanionSession (session))
+				return;
+
+			_reportedDisconnectedSession = session;
+			if (IsConnected)
+				SetCompanionConnectionState (false);
+			}
 		CompanionDisconnected?.Invoke ();
 		}
 

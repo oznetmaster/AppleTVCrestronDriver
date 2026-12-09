@@ -132,23 +132,6 @@ internal sealed class AppleTvPairingSessionState
 		get; set;
 		}
 
-	// Cancels the previous driver instance's in-flight ConfigureAppleTvAsync
-	// pass (discovery scan and/or connect attempt) whenever Initialize() runs
-	// again. Crestron Home reinitializes the driver in response to a
-	// RequiredForConnection: Before attribute (AppleTvName) changing, but does
-	// not itself stop the old instance's async work; without this, both the
-	// old instance's pass (started by the live SetUserAttribute callback) and
-	// the new instance's replay-triggered pass run concurrently to
-	// completion, each independently discovering/connecting/reporting status
-	// for what is - from the user's perspective - a single edit. This is
-	// static, like the other session state, because the old instance itself
-	// is about to be discarded and has no opportunity to cancel its own
-	// pending work once Crestron Home has moved on to the new instance.
-	internal CancellationTokenSource ConfigureCancellation
-		{
-		get; set;
-		}
-
 	// A PairingPin that arrived while the protocol instance handling it was
 	// (or turned out to be) stale - i.e. no longer ReferenceEquals to
 	// CurrentProtocol - is never completed on that stale instance. Instead

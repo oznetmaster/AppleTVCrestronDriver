@@ -10,11 +10,11 @@ AppleTVCrestronDriverV2 is an Apple TV Entity V2 driver for Crestron Home that c
 
 Open [Crestron Home Driver Feed Installer 1.1.0 or later](https://github.com/oznetmaster/Crestron-Home-Driver-Feed-Installer/releases/tag/v1.1.0) and leave **Feed URL** on NuGet.org. Select **Include prerelease**, then search for `CrestronHomeDriver.Apple.AppleTVCrestronDriverV2`. You can also download the [NuGet package from GitHub](https://github.com/oznetmaster/AppleTVCrestronDriver/releases/download/native-v2-v0.1.0-beta.4/CrestronHomeDriver.Apple.AppleTVCrestronDriverV2.0.1.0-beta.4.nupkg) into a local folder and use that folder as **Feed URL**.
 
-## Legacy GitHub/NuGet release: 1.5.1
+## Legacy GitHub/NuGet release: 1.5.2
 
-[Download 1.5.1](https://github.com/oznetmaster/AppleTVCrestronDriver/releases/tag/v1.5.1) or use the matching NuGet driver distribution. This patch includes the audited dependency and lifecycle corrections; see [release notes](RELEASE-NOTES.md). Existing configuration and pairing formats are retained. Crestron catalog/submission versions below retain their separate attribution.
+[Download 1.5.2](https://github.com/oznetmaster/AppleTVCrestronDriver/releases/tag/v1.5.2) or use the matching NuGet driver distribution. This patch restores automatic recovery after Apple TV mains power loss and retries when startup or a driver reload happens during the outage. See the [release notes](RELEASE-NOTES.md).
 
-Both Apple TV drivers use 1.5.1. Updating the existing V1 Video Server requires a full processor reboot.
+The legacy Video Server and companion Extension are distributed together as 1.5.2. The recovery changes are in the V1 Video Server, which requires a full processor reboot to load an update.
 
 Version 1.5.0 introduced programmable app-launch commands to the companion extension, with confirmed wake handling and a two-step **Route AppleTV → Launch app** Quick Action setup. The Video Server retains its existing pairing, connection and routing behavior. See the [extension setup guide](AppleTVCrestronExtensionDriver/README.md#quick-actions).
 
@@ -44,7 +44,7 @@ The driver only implements Companion Link (the protocol tvOS remotes and the App
 
 - Pairing directly from the Crestron Home configuration UI: enter the Apple TV's name, start pairing, and enter the on-screen PIN when prompted
 - Persisted pairing credentials so the Apple TV does not need to be re-paired after a processor reboot or driver reinitialization
-- Automatic reconnection and online/offline status reporting
+- Automatic reconnection and online/offline status reporting. A saved pairing keeps retrying after a disconnect or a reload during an outage, with a delay capped at 30 seconds.
 - Arrow key navigation, Select, Menu, Home, Back
 - Discrete power on/off
 - Play/Pause transport control
@@ -78,9 +78,13 @@ Keep both drivers installed. The Video Server owns the saved pairing, Companion 
 
 #### Updating an existing installation
 
-Update both the **Apple TV Companion** Video Server driver and the **Apple TV Companion Media** extension from the same release. The Video Server uses the V1 SDK and requires a full processor reboot to load an updated assembly. The Entity V2 extension supports an in-place driver update.
+1. Import the new **Apple TV Companion** Video Server package into the processor. For a manual update, upload the `.pkg` via SFTP to `/user/ThirdPartyDrivers/Import`.
+2. Open the existing Apple TV Companion device in Configure Pro or Crestron Home Setup, choose **Check For Updates**, and apply the new version. Keep its pairing, routing, and programming.
+3. Fully reboot the processor to load the V1 update. Check the reported driver version and confirm control after startup.
 
-Retain the existing devices and their configuration. The Video Server reuses its saved pairing after the reboot. IP addresses and Companion Link ports are cached endpoints. If the cache fails, the driver discovers the saved Apple TV identity through mDNS, connects using the existing pairing, and saves the working endpoint in its driver settings.
+For systems using **Apple TV Companion Media**, the matching companion Extension is available in the same release and supports an in-place V2 update.
+
+The Video Server reuses its saved pairing after the reboot. If the cached IP address and Companion Link port fail, it rediscovers the saved Apple TV identity through mDNS and saves the verified endpoint in its driver settings.
 
 Allow the Apple TV to finish sleeping before turning it back on. In live testing, an immediate off/on sequence left it asleep; allowing five seconds after confirmed sleep worked. That interval is an observed test result, not a minimum timing guarantee.
 
@@ -91,6 +95,8 @@ If you prefer to install manually, use the attached `.pkg` asset from the releva
 NuGet package availability: this driver is also published as the `CrestronHomeDriver.Apple.AppleTV` NuGet package. This NuGet package conforms to the **Crestron Home Driver NuGet Publishing Standard v1**. It is a distribution wrapper for the final `.pkg` artifact, includes the required `crestron-driver-package.json` manifest, and is not intended as a direct DLL reference package.
 
 Crestron Home Driver NuGet Publishing Standard v1 is **not** an official Crestron product or specification. It is an open source packaging standard created to facilitate community distribution and discovery of Crestron Home drivers through NuGet.
+
+#### Adding a new Apple TV
 
 1. Download the generated `.pkg` asset from the GitHub Release, or build it yourself using the instructions in [Building from Source](#building-from-source).
 2. Upload the `.pkg` file to your Crestron Home processor manually (for example via SFTP to `/user/ThirdPartyDrivers/Import`).

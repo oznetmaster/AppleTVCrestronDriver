@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.IO;
 using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
@@ -35,7 +36,6 @@ public sealed class AppleTvConfigurationTests
 		_protocol = new Protocol ();
 		_logic = new AppleTvVideoServerLogic (_host, () => _host, discovery: _scanner, credentialStore: _store);
 		_cancellation = new CancellationTokenSource ();
-		AppleTvPairingSessionState.Instance.ConfigureCancellation = _cancellation;
 		AppleTvPairingSessionState.Instance.CurrentProtocol = _protocol;
 		}
 	[TearDown]
@@ -43,7 +43,6 @@ public sealed class AppleTvConfigurationTests
 		{
 		AppleTvPairingSessionState.Instance.Clear ();
 		_cancellation.Dispose ();
-		AppleTvPairingSessionState.Instance.ConfigureCancellation = null;
 		AppleTvPairingSessionState.Instance.CurrentProtocol = null;
 		}
 	private static AppleTvStoredDevice Paired () => new () { Name = "Lounge", UniqueId = "test-id", Address = "192.0.2.1", Port = 4321, Ltpk = new byte[] { 1 }, Ltsk = new byte[] { 1 }, AtvId = new byte[] { 1 }, ClientId = new byte[] { 1 } };
@@ -94,7 +93,7 @@ public sealed class AppleTvConfigurationTests
 			Assert.That (address, Is.EqualTo ("192.0.2.1"));
 			Assert.That (port, Is.EqualTo (4321));
 			return Task.CompletedTask;
-			});
+			}, _cancellation.Token);
 		Assert.That (connects, Is.EqualTo (1));
 		Assert.That (_scanner.Calls, Is.Zero);
 		}
@@ -118,7 +117,7 @@ public sealed class AppleTvConfigurationTests
 			connects++;
 			if (address == "192.0.2.1") throw new System.Net.Sockets.SocketException ();
 			return Task.CompletedTask;
-			});
+			}, _cancellation.Token);
 		Assert.That (connects, Is.EqualTo (2));
 		Assert.That (_host.Device.Address, Is.EqualTo ("192.0.2.2"));
 		Assert.That (_host.Device.Port, Is.EqualTo (4322));
@@ -134,7 +133,7 @@ public sealed class AppleTvConfigurationTests
 			Assert.That (address, Is.EqualTo ("192.0.2.2"));
 			Assert.That (port, Is.EqualTo (4322));
 			return Task.CompletedTask;
-			});
+			}, _cancellation.Token);
 		Assert.That (_scanner.Calls, Is.EqualTo (scans));
 		}
 
@@ -148,7 +147,7 @@ public sealed class AppleTvConfigurationTests
 			if (address == "192.0.2.1") throw new System.Net.Sockets.SocketException ();
 			_cancellation.Cancel ();
 			return Task.CompletedTask;
-			});
+			}, _cancellation.Token);
 		Assert.That (_host.Device.Address, Is.EqualTo ("192.0.2.1"));
 		Assert.That (_host.Device.Port, Is.EqualTo (4321));
 		}
@@ -157,7 +156,7 @@ public sealed class AppleTvConfigurationTests
 	public async Task StoredUnpairedIdentityIsRestoredWithoutRescanningOrConnecting ()
 		{
 		AppleTvStoredDevice.Save (new AppleTvStoredDevice { Name = "Lounge", UniqueId = "test-id", Address = "192.0.2.1", Port = 4321 }, _store);
-		await _logic.ConfigureAppleTvAsync (_protocol, "Lounge", NoConnect);
+		await _logic.ConfigureAppleTvAsync (_protocol, "Lounge", NoConnect, _cancellation.Token);
 		Assert.That (_host.Device.UniqueId, Is.EqualTo ("test-id"));
 		Assert.That (_host.Device.IsPaired, Is.False);
 		Assert.That (_scanner.Calls, Is.Zero);
@@ -166,7 +165,7 @@ public sealed class AppleTvConfigurationTests
 	public async Task DiscoverySavesIdentityForPairingWithoutConnecting ()
 		{
 		_scanner.Result = Found ();
-		await _logic.ConfigureAppleTvAsync (_protocol, "Lounge", NoConnect);
+		await _logic.ConfigureAppleTvAsync (_protocol, "Lounge", NoConnect, _cancellation.Token);
 		Assert.That (_host.Device.Address, Is.EqualTo ("192.0.2.2"));
 		Assert.That (AppleTvStoredDevice.LoadForName ("Lounge", _store).UniqueId, Is.EqualTo ("test-id"));
 		Assert.That (_scanner.Calls, Is.EqualTo (1));
@@ -176,7 +175,7 @@ public sealed class AppleTvConfigurationTests
 		{
 		_host.Device = Paired ();
 		_protocol.IsConnected = true;
-		await _logic.ConfigureAppleTvAsync (_protocol, "Office", NoConnect);
+		await _logic.ConfigureAppleTvAsync (_protocol, "Office", NoConnect, _cancellation.Token);
 		Assert.That (_host.Device, Is.Null);
 		Assert.That (_protocol.IsConnected, Is.False);
 		Assert.That (_scanner.Calls, Is.EqualTo (1));
@@ -186,7 +185,7 @@ public sealed class AppleTvConfigurationTests
 		{
 		_scanner.Result = Found ();
 		_scanner.BeforeReturn = () => _cancellation.Cancel ();
-		await _logic.ConfigureAppleTvAsync (_protocol, "Lounge", NoConnect);
+		await _logic.ConfigureAppleTvAsync (_protocol, "Lounge", NoConnect, _cancellation.Token);
 		Assert.That (_host.Device, Is.Null);
 		Assert.That (_host.Status, Is.Empty);
 		Assert.That (_store.EnumerateEntries (), Is.Empty);
@@ -200,9 +199,74 @@ public sealed class AppleTvConfigurationTests
 			_cancellation.Cancel ();
 			_host.Status.Clear ();
 			return Task.CompletedTask;
-			});
+			}, _cancellation.Token);
 		Assert.That (_host.Status, Is.Empty);
 		}
+	[TestCase (true)]
+	[TestCase (false)]
+	public async Task RecoversAfterThreeMinuteOutageWithoutReplacingTheSavedPairing (bool afterDisconnect)
+		{
+		AppleTvStoredDevice pairing = Paired ();
+		AppleTvStoredDevice.Save (pairing, _store);
+		byte[] pairingBefore = ReadPairingBytes ();
+		// A newly loaded host may have to restore the pairing from shared storage.
+		_host.Device = afterDisconnect ? pairing : null;
+		_protocol.AppleTvName = "Lounge";
+		var delays = new List<int> ();
+		TimeSpan elapsed = TimeSpan.Zero;
+		int refused = 0;
+		int connected = 0;
+		var discovered = new CompanionDiscoveryResult ("Renamed Lounge", IPAddress.Parse ("192.0.2.2"), 4322,
+			"test-id", CompanionPairingRequirement.Mandatory, new Dictionary<string, string> ());
+		var logic = new AppleTvVideoServerLogic (_host, () => _host, (delay, _) =>
+			{
+			delays.Add ((int)delay.TotalSeconds);
+			if (delays.Count > 10) _cancellation.Cancel ();
+			elapsed += delay;
+			if (elapsed >= TimeSpan.FromMinutes (3))
+				_scanner.Result = discovered;
+			return Task.CompletedTask;
+			}, _scanner, _store);
+
+		Task Connect (IAppleTvProtocol protocol, AppleTvStoredDevice device, string address, int port)
+			{
+			if (address == "192.0.2.1")
+				{
+				refused++;
+				throw new System.Net.Sockets.SocketException ();
+				}
+			Assert.That (elapsed, Is.GreaterThanOrEqualTo (TimeSpan.FromMinutes (3)));
+			Assert.That (address, Is.EqualTo ("192.0.2.2"));
+			Assert.That (port, Is.EqualTo (4322));
+			Assert.That (device.ClientId, Is.EqualTo (pairing.ClientId));
+			Assert.That (device.Ltsk, Is.EqualTo (pairing.Ltsk));
+			connected++;
+			protocol.SetCompanionConnectionState (true);
+			return Task.CompletedTask;
+			}
+
+		await logic.RunConnectionRecoveryAsync (_protocol,
+			() => logic.ConfigureAppleTvAsync (_protocol, _protocol.AppleTvName, Connect, _cancellation.Token),
+			afterDisconnect, _cancellation.Token);
+
+		Assert.That (delays, Is.EqualTo (new[] { 2, 5, 10, 20, 30, 30, 30, 30, 30 }));
+		Assert.That (refused, Is.EqualTo (afterDisconnect ? delays.Count : delays.Count + 1));
+		Assert.That (connected, Is.EqualTo (1));
+		Assert.That (_protocol.IsConnected, Is.True);
+		Assert.That (_host.Device.Name, Is.EqualTo ("Lounge"));
+		Assert.That (_host.Device.Address, Is.EqualTo ("192.0.2.2"));
+		Assert.That (_host.Device.Port, Is.EqualTo (4322));
+		Assert.That (ReadPairingBytes (), Is.EqualTo (pairingBefore));
+		}
+
+	private byte[] ReadPairingBytes ()
+		{
+		using var pairing = _store.OpenRead ("TEST-ID.json");
+		using var bytes = new MemoryStream ();
+		pairing.CopyTo (bytes);
+		return bytes.ToArray ();
+		}
+
 	private static Task NoConnect (IAppleTvProtocol protocol, AppleTvStoredDevice device, string address, int port)
 		{
 		Assert.Fail ("Discovery must not connect an unpaired device.");

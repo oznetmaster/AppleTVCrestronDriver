@@ -1,6 +1,6 @@
 {
   "name": "AppleTVCrestronDriver",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "packages": [
     {
       "id": "CrestronHomeDriver.Apple.AppleTV",
