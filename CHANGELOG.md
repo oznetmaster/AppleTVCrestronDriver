@@ -11,7 +11,7 @@ under the same version tag.
 
 This changelog records shipped features, fixes, compatibility and runtime dependency changes. See [development and validation history](DEVELOPMENT-HISTORY.md) for tests, CI, build tooling and work not yet released.
 
-## 1.5.2 - 2026-12-10
+## [1.5.2](https://github.com/oznetmaster/AppleTVCrestronDriver/releases/tag/v1.5.2) - 2026-12-10
 
 ### Fixed
 
