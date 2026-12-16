@@ -1,38 +1,34 @@
-# AppleTVCrestronDriverV2
+# Apple TV Drivers for Crestron Home
 
-## Current prerelease
+This repository contains two Apple TV driver tracks for Crestron Home.
 
-AppleTVCrestronDriverV2 is an Apple TV Entity V2 driver for Crestron Home that combines Apple TV control and media control in one device. The current prerelease requires **Crestron Home OS 4.013.0176 Early Access or later**.
+## Choose your driver
 
-[AppleTVCrestronDriverV2 beta.4](https://github.com/oznetmaster/AppleTVCrestronDriver/releases/tag/native-v2-v0.1.0-beta.4) · [Windows sideloader](https://github.com/oznetmaster/AppleTVCrestronDriver/releases/download/native-v2-v0.1.0-beta.4/AppleTVCrestronDriverV2-Installer.zip) · [Standalone driver package](https://github.com/oznetmaster/AppleTVCrestronDriver/releases/download/native-v2-v0.1.0-beta.4/AppleTVCrestronNativeVideoDriver.pkg) · [NuGet prerelease](https://www.nuget.org/packages/CrestronHomeDriver.Apple.AppleTVCrestronDriverV2/0.1.0-beta.4)
+| | V1 stable | V2 Early Access beta |
+| --- | --- | --- |
+| Driver | Apple TV Companion Video Server and a separate companion Extension for app launch | `AppleTVCrestronDriverV2`, a combined Entity V2 Video Server with Apple TV and media control |
+| Crestron Home firmware | Use V1 on released Crestron Home systems | Requires **4.013.0176 Early Access or later** |
+| GitHub download | [V1 1.5.2 release](https://github.com/oznetmaster/AppleTVCrestronDriver/releases/tag/v1.5.2) | [V2 0.1.0-beta.4 release](https://github.com/oznetmaster/AppleTVCrestronDriver/releases/tag/native-v2-v0.1.0-beta.4) |
+| NuGet | [Video Server](https://www.nuget.org/packages/CrestronHomeDriver.Apple.AppleTV/1.5.2) and [companion Extension](https://www.nuget.org/packages/CrestronHomeDriver.Apple.AppleTVExtension/1.5.2) | [Combined V2 driver](https://www.nuget.org/packages/CrestronHomeDriver.Apple.AppleTVCrestronDriverV2/0.1.0-beta.4) |
+| Setup | [V1 installation and updates](#installation) and [Extension quick actions](AppleTVCrestronExtensionDriver/README.md#quick-actions) | [V2 installation and V1 migration guide](https://github.com/oznetmaster/AppleTVCrestronDriver/blob/native-v2-v0.1.0-beta.4/AppleTVCrestronDriverV2/HELP.md) |
 
-[Browse the V2 source code](https://github.com/oznetmaster/AppleTVCrestronDriver/tree/native-v2-v0.1.0-beta.4/AppleTVCrestronDriverV2) · [Installation and V1 migration guide](https://github.com/oznetmaster/AppleTVCrestronDriver/blob/native-v2-v0.1.0-beta.4/AppleTVCrestronDriverV2/HELP.md)
+## V2 Early Access beta
 
-Open [Crestron Home Driver Feed Installer 1.1.0 or later](https://github.com/oznetmaster/Crestron-Home-Driver-Feed-Installer/releases/tag/v1.1.0) and leave **Feed URL** on NuGet.org. Select **Include prerelease**, then search for `CrestronHomeDriver.Apple.AppleTVCrestronDriverV2`. You can also download the [NuGet package from GitHub](https://github.com/oznetmaster/AppleTVCrestronDriver/releases/download/native-v2-v0.1.0-beta.4/CrestronHomeDriver.Apple.AppleTVCrestronDriverV2.0.1.0-beta.4.nupkg) into a local folder and use that folder as **Feed URL**.
+Download the [Windows sideloader](https://github.com/oznetmaster/AppleTVCrestronDriver/releases/download/native-v2-v0.1.0-beta.4/AppleTVCrestronDriverV2-Installer.zip) or the [standalone driver package](https://github.com/oznetmaster/AppleTVCrestronDriver/releases/download/native-v2-v0.1.0-beta.4/AppleTVCrestronNativeVideoDriver.pkg). You can also [browse the V2 source](https://github.com/oznetmaster/AppleTVCrestronDriver/tree/native-v2-v0.1.0-beta.4/AppleTVCrestronDriverV2).
 
-## Legacy GitHub/NuGet release: 1.5.2
+In [Crestron Home Driver Feed Installer 1.1.0 or later](https://github.com/oznetmaster/Crestron-Home-Driver-Feed-Installer/releases/tag/v1.1.0), leave **Feed URL** on NuGet.org, select **Include prerelease**, and search for `CrestronHomeDriver.Apple.AppleTVCrestronDriverV2`. For a local feed, download the [V2 NuGet package from GitHub](https://github.com/oznetmaster/AppleTVCrestronDriver/releases/download/native-v2-v0.1.0-beta.4/CrestronHomeDriver.Apple.AppleTVCrestronDriverV2.0.1.0-beta.4.nupkg) and select the folder that contains it.
 
-[Download 1.5.2](https://github.com/oznetmaster/AppleTVCrestronDriver/releases/tag/v1.5.2) or use the matching NuGet driver distribution. This patch restores automatic recovery after Apple TV mains power loss and retries when startup or a driver reload happens during the outage. See the [release notes](RELEASE-NOTES.md).
+## V1 stable driver
 
-The legacy Video Server and companion Extension are distributed together as 1.5.2. The recovery changes are in the V1 Video Server, which requires a full processor reboot to load an update.
+The V1 Video Server and companion Extension are released together. Version 1.5.2 restores automatic recovery after Apple TV mains power loss and retries when startup or a driver reload happens during the outage. Updating the V1 Video Server requires a full processor reboot. See the [1.5.2 release notes](https://github.com/oznetmaster/AppleTVCrestronDriver/releases/tag/v1.5.2).
 
-Version 1.5.0 introduced programmable app-launch commands to the companion extension, with confirmed wake handling and a two-step **Route AppleTV → Launch app** Quick Action setup. The Video Server retains its existing pairing, connection and routing behavior. See the [extension setup guide](AppleTVCrestronExtensionDriver/README.md#quick-actions).
-
-See the [changelog](CHANGELOG.md) and [release notes](RELEASE-NOTES.md). Test, CI and build history is recorded separately in [development and validation history](DEVELOPMENT-HISTORY.md).
-
-A **Crestron Home** Video Server driver that controls an **Apple TV** over its **Companion Link** protocol, providing pairing, connection status, and remote-control (arrow keys, select, menu, home, play/pause, power) directly from the Crestron Home app.
+The companion Extension supports programmable app launch through a two-step **Route Apple TV → Launch app** Quick Action. See the [extension setup guide](AppleTVCrestronExtensionDriver/README.md#quick-actions). For earlier changes, see the [V1 changelog](https://github.com/oznetmaster/AppleTVCrestronDriver/blob/main/CHANGELOG.md).
 
 > **Trademark notice and disclaimer:** Apple, Apple TV, and tvOS are trademarks of Apple Inc., registered in the U.S. and other countries. This project is an independent, unofficial driver and is **not affiliated with, endorsed by, sponsored by, or approved by Apple Inc.** in any way. "Apple TV" and other Apple product names are used solely to describe compatibility and interoperability. No Apple software, assets, or confidential documentation are included in or derived for this repository. Crestron and Crestron Home are trademarks or registered trademarks of Crestron Electronics, Inc. This project is not affiliated with, endorsed by, or sponsored by Crestron Electronics, Inc.
 
 [![License: MIT + Commons Clause](https://img.shields.io/badge/License-MIT%20%2B%20Commons%20Clause-blue.svg)](LICENSE)
 
----
-
-> **Legacy 1.x packages:** The **V1 Video Server** (`CrestronHomeDriver.Apple.AppleTV`), documented below, and its companion **Extension** (`CrestronHomeDriver.Apple.AppleTVExtension`) are released together under the same 1.x tag. The [companion extension guide](AppleTVCrestronExtensionDriver/README.md) covers its installation, configuration and changelog.
-
----
-
-## Driver Architecture
+### Driver Architecture
 
 This driver is a **Crestron Home Video Server driver**, implemented on the Crestron RAD `ABasicVideoServer` model. It connects to a single Apple TV over the Companion Link protocol using the [AppleTVControlLibrary](https://github.com/oznetmaster/AppleTVControlLibrary) NuGet package for pairing, session, and remote-control functionality, and its companion `AppleTVControlLibrary.Discovery` package for locating the Apple TV on the network by name.
 
@@ -40,7 +36,7 @@ The driver only implements Companion Link (the protocol tvOS remotes and the App
 
 ---
 
-## Features
+### Features
 
 - Pairing directly from the Crestron Home configuration UI: enter the Apple TV's name, start pairing, and enter the on-screen PIN when prompted
 - Persisted pairing credentials so the Apple TV does not need to be re-paired after a processor reboot or driver reinitialization
@@ -51,9 +47,9 @@ The driver only implements Companion Link (the protocol tvOS remotes and the App
 
 ---
 
-## Usage
+### Usage
 
-### Pairing
+#### Pairing
 
 1. Add a new device in Crestron Home. Search for **Apple TV Companion** in the driver list — Crestron Home lists hundreds of Apple TV drivers, so search by that exact base model name (not just "Apple TV") to find this one.
 2. Enter the **Apple TV Name** exactly as it appears under Settings > Remotes and Devices on the Apple TV (this name is used to locate it via Companion Link discovery).
@@ -64,19 +60,19 @@ Once paired, the driver reconnects automatically on subsequent processor reboots
 
 > **Video routing reminder:** This driver only handles Companion Link control (pairing, remote input, and power/connection status) — it does not perform any HDMI switching or display control. After adding the driver, make sure you also configure the Apple TV's video routing to a display or switcher device (for example, an HDMI input assignment on a matrix switcher, or a display's source binding) in Crestron Home so that selecting the Apple TV actually switches the display to the correct input.
 
-### App Quick Actions
+#### App Quick Actions
 
 The companion extension exposes a separate **Launch <app name>** command for each installed Apple TV app. Create a Quick Action in **Sequence** mode with two steps: route the Video Server's Apple TV source to the target room, then run the extension's app command. The extension handles a required wake internally; no separate Home command is needed. See the [complete Setup and Configure Pro instructions](AppleTVCrestronExtensionDriver/README.md#quick-actions).
 
 Keep both drivers installed. The Video Server owns the saved pairing, Companion Link session and native routable source used by Home and TSR-310. The extension supplies its richer control UI and programmable app commands. This release does not hide either driver's UI or change source visibility.
 
-### Known Issues
+#### Known Issues
 
 - **Configure Pro shows stale attribute descriptions.** The driver updates the Apple TV Name, Pair Now, and Pairing PIN descriptions live to reflect current pairing/connection status. The Crestron Home **Setup** app reflects these updates correctly and immediately. The **Configure Pro** app, however, can display an outdated or default description after reopening a device's configuration page, even though the driver already sent the correct, current description. This appears to be a Configure Pro caching/refresh issue rather than a driver defect; use the Setup app if you need to confirm the current pairing status text.
 
-### Installation
+#### Installation
 
-#### Updating an existing installation
+##### Updating an existing installation
 
 1. Import the new **Apple TV Companion** Video Server package into the processor. For a manual update, upload the `.pkg` via SFTP to `/user/ThirdPartyDrivers/Import`.
 2. Open the existing Apple TV Companion device in Configure Pro or Crestron Home Setup, choose **Check For Updates**, and apply the new version. Keep its pairing, routing, and programming.
@@ -96,7 +92,7 @@ NuGet package availability: this driver is also published as the `CrestronHomeDr
 
 Crestron Home Driver NuGet Publishing Standard v1 is **not** an official Crestron product or specification. It is an open source packaging standard created to facilitate community distribution and discovery of Crestron Home drivers through NuGet.
 
-#### Adding a new Apple TV
+##### Adding a new Apple TV
 
 1. Download the generated `.pkg` asset from the GitHub Release, or build it yourself using the instructions in [Building from Source](#building-from-source).
 2. Upload the `.pkg` file to your Crestron Home processor manually (for example via SFTP to `/user/ThirdPartyDrivers/Import`).
@@ -104,6 +100,8 @@ Crestron Home Driver NuGet Publishing Standard v1 is **not** an official Crestro
 4. Configure the driver as described in [Pairing](#pairing) above.
 
 ---
+
+See the [development and validation history](DEVELOPMENT-HISTORY.md) for earlier testing and build notes.
 
 ## Building from Source
 
