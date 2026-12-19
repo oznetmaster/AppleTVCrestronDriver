@@ -34,7 +34,7 @@ foreach ($file in $packageName, $payloadName) {
 $packagePath = Join-Path $output $packageName
 $archive = [IO.Compression.ZipFile]::OpenRead($packagePath)
 try {
-    foreach ($entryName in @('crestron-driver-package.json','README.md','LICENSE',$payloadName,"$id.nuspec")) {
+    foreach ($entryName in @('crestron-driver-package.json','README.md','LICENSE','THIRD-PARTY-NOTICES.txt',$payloadName,"$id.nuspec")) {
         if (@($archive.Entries | Where-Object FullName -CEQ $entryName).Count -ne 1) {
             throw "The NuGet archive is missing a unique $entryName."
         }
@@ -51,6 +51,16 @@ try {
         (Get-FileHash -LiteralPath (Join-Path $output $payloadName)).Hash -ine $hash) {
         throw 'The NuGet wrapper does not match the listed version and standalone payload.'
     }
+    $notice = $archive.GetEntry('THIRD-PARTY-NOTICES.txt').Open()
+    try { $wrapperNoticeHash = (Get-FileHash -InputStream $notice).Hash } finally { $notice.Dispose() }
+    $raw = [IO.Compression.ZipFile]::OpenRead((Join-Path $output $payloadName))
+    try {
+        $entry = $raw.GetEntry('THIRD-PARTY-NOTICES.txt')
+        if (!$entry) { throw 'Raw driver package is missing dependency notices.' }
+        $notice = $entry.Open()
+        try { $rawNoticeHash = (Get-FileHash -InputStream $notice).Hash } finally { $notice.Dispose() }
+        if ($wrapperNoticeHash -ine $rawNoticeHash) { throw 'Wrapper notices differ from the raw driver package.' }
+    } finally { $raw.Dispose() }
 }
 finally { $archive.Dispose() }
 & (Join-Path $PSScriptRoot '../tools/Assert-PublicDriverArtifacts.ps1') -Path @($output)
