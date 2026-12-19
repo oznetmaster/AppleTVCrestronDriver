@@ -3,6 +3,8 @@
     <TargetFramework>net472</TargetFramework>
     <LangVersion>latest</LangVersion>
     <IsPackable>false</IsPackable>
+    <Authors>Neil Colvin</Authors>
+    <Copyright>Copyright (c) 2026 Neil Colvin</Copyright>
     <AssemblyName>AppleTVCrestronNativeVideoDriver</AssemblyName>
     <DefineConstants>$(DefineConstants);NATIVE_VIDEO_SERVER</DefineConstants>
     <RootNamespace>AppleTV.CrestronDriver.Extension</RootNamespace>

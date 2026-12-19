@@ -6,6 +6,7 @@ param(
     [string]$ManifestUtilPath = (Join-Path $env:USERPROFILE '.nuget/packages/crestron.devicedrivers.manifestutil/29.0.10/tools/net8.0/any/ManifestUtil.dll'),
     [string]$CecilPath,
     [string]$OutputDirectory,
+    [string]$NoticeConsolePath,
     [switch]$NoRestore
 )
 $ErrorActionPreference = 'Stop'
@@ -58,10 +59,22 @@ foreach ($folder in @('Translations', 'UiDefinitions')) {
         Where-Object Extension -in '.json','.xml' | Copy-Item -Destination $resources -Force
 }
 New-Item -ItemType Directory -Path $output -Force | Out-Null
+$noticeDirectory = Join-Path $patched 'IncludeInPkg'
+$reportDirectory = (New-Item -ItemType Directory -Path (Join-Path $output ('notice-verification-' + [Guid]::NewGuid().ToString('N')))).FullName
+$receipt = Join-Path $reportDirectory 'notices-stage.json'
+$report = Join-Path $reportDirectory 'packaged-notices.json'
+$console = & (Join-Path $repo 'tools/Get-DependencyNoticeConsole.ps1') -ConsolePath $NoticeConsolePath -ToolDirectory (Join-Path $repo 'artifacts/notice-console')
+$inventory = Join-Path $repo 'dependency-notices.json'
+$notice = Join-Path $noticeDirectory 'THIRD-PARTY-NOTICES.txt'
+if (Test-Path -LiteralPath $notice) { Remove-Item -LiteralPath $notice }
+& $console submission dependency-notices stage --manifest $inventory --merge-inputs $list --driver-assembly $input --include-directory $noticeDirectory --receipt $receipt
+if ($LASTEXITCODE) { throw 'Dependency notices staging failed.' }
 dotnet exec --roll-forward LatestMajor $ManifestUtilPath --file $payload --lib $bin --output $output
 if ($LASTEXITCODE) { throw 'ManifestUtil 29 failed.' }
 $package = Join-Path $output "$name.pkg"
 & "$scripts/FixPkgPathSeparators.ps1" -PkgPath $package
+& $console submission dependency-notices verify --manifest $inventory --merge-inputs $list --driver-assembly $input --receipt $receipt --package $package --report $report
+if ($LASTEXITCODE) { throw 'Packaged dependency notices verification failed.' }
 $zip = [IO.Compression.ZipFile]::OpenRead($package)
 try {
     $entry = $zip.GetEntry("$name.dat")

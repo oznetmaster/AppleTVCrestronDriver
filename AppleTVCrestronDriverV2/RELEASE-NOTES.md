@@ -1,4 +1,18 @@
-# AppleTVCrestronDriverV2 0.1.0-beta.4
+# AppleTVCrestronDriverV2 0.1.0-beta.5
+
+Beta.5 adds the driver copyright and reviewed dependency notices to the raw Crestron package, verified by the DevTools dependency-notices stage and verify commands. The new driver build is `0.0.001.0021`. The GUID, configuration, pairing schema, SDK floor and Apple TV client dependencies are retained. This build is validated offline; the processor-tested build and observations below apply to beta.2 through beta.4.
+
+**Requires Crestron Home OS 4.013.0176 Early Access or later.**
+
+## Installation
+
+Update the existing AppleTVCrestronDriverV2 instance using the new package in Configure Pro. The Windows uploader and Driver Feed Installer (Include prerelease) are also supported. See [HELP.md](HELP.md).
+
+## Offline verification
+
+The workstation suite passed 154 tests; 15 processor-dependent cases were skipped there and passed in the offline lifecycle harness. All 10 installer self-tests passed and extraction matched the standalone package. DevTools verified 21 merged library assemblies and the exact notice bytes. The shared public artifact guard passed.
+
+## Previous beta evidence
 
 Beta.4 changes the NuGet package ID to `CrestronHomeDriver.Apple.AppleTVCrestronDriverV2` and packages the same processor-tested `.pkg` as beta.3. The NuGet wrapper includes the root `crestron-driver-package.json` installer manifest, the payload SHA-256, the package README, and the installation and migration guide. Use **Include prerelease** in Crestron Home Driver Feed Installer 1.1.0 or later.
 

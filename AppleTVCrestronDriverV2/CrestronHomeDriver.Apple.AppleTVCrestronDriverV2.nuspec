@@ -2,7 +2,7 @@
 <package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd">
   <metadata>
     <id>CrestronHomeDriver.Apple.AppleTVCrestronDriverV2</id>
-    <version>0.1.0-beta.4</version>
+    <version>0.1.0-beta.5</version>
     <title>AppleTVCrestronDriverV2</title>
     <authors>Neil Colvin</authors>
     <license type="file">LICENSE</license>

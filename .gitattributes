@@ -67,3 +67,7 @@ tools/Assert-PublicDriverArtifacts.ps1 text eol=lf
 tools/Test-PublicDriverArtifacts.ps1 text eol=lf
 build/shared/driver-versioning/** text eol=lf
 build/shared/test-coverage/** text eol=lf
+
+# Reviewed notices are hash-pinned to the exact source bytes.
+/dependency-notices-documents/* -text
+/AppleTVCrestronDriverV2/THIRD-PARTY-NOTICES.txt -text

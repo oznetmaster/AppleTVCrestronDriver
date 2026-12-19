@@ -1,0 +1,4 @@
+Apple TV Native V2 and Windows sideloader copyright (c) 2026 Neil Colvin.
+The Windows sideloader adapts the KasaTapoCrestronDriver tool at revision 0024fc9c0a3c61f06eac39f7d25b761238c7bb1c, under the driver license.
+https://github.com/oznetmaster/KasaTapoCrestronDriver/tree/0024fc9c0a3c61f06eac39f7d25b761238c7bb1c/tools/TestDriverSideload
+Crestron SDK runtime assemblies are supplied by the platform.

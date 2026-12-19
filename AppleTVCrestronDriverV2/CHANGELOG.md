@@ -1,5 +1,10 @@
 # AppleTVCrestronDriverV2 changelog
 
+## [0.1.0-beta.5](https://github.com/oznetmaster/AppleTVCrestronDriver/releases/tag/native-v2-v0.1.0-beta.5)
+
+- Include the reviewed driver copyright and exact merged-dependency license notices inside the raw Crestron package.
+- Verify the embedded notice bytes against the actual merge inputs and retain the notice receipt. Driver build `0.0.001.0021`.
+
 ## 0.1.0-beta.4
 
 - Renamed the NuGet package to `CrestronHomeDriver.Apple.AppleTVCrestronDriverV2` and the publishing workflow to `AppleTVCrestronDriverV2`.

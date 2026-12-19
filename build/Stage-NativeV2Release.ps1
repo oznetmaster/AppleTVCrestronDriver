@@ -82,6 +82,17 @@ Copy-Item -LiteralPath $notes.FullName -Destination (Join-Path $out 'RELEASE-NOT
 $changelogDirectory = if ($Prerelease) { $projectDirectory } else { $root }
 Copy-Item -LiteralPath (Join-Path $changelogDirectory 'CHANGELOG.md') -Destination $out
 
+$driverArchive = [IO.Compression.ZipFile]::OpenRead($payload.FullName)
+try {
+    $entry = $driverArchive.GetEntry('THIRD-PARTY-NOTICES.txt')
+    if (!$entry) { throw 'Raw driver package is missing reviewed dependency notices.' }
+    $stream = $entry.Open()
+    try { $embeddedNoticeHash = (Get-FileHash -InputStream $stream).Hash } finally { $stream.Dispose() }
+    if ($embeddedNoticeHash -ine (Get-FileHash -LiteralPath (Join-Path $out 'THIRD-PARTY-NOTICES.txt')).Hash) {
+        throw 'Wrapper notices differ from the raw driver package.'
+    }
+} finally { $driverArchive.Dispose() }
+
 $deliveryPath = Join-Path $out 'crestron-driver-package.json'
 $delivery.packageId = $spec.id
 $delivery.packageVersion = $Version
