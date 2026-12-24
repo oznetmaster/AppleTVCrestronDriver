@@ -1,7 +1,7 @@
 {
   "SchemaVersion": "2.0",
   "GeneralInformation": {
-    "MinSdkVersion": "29.0000.0000",
+    "MinSdkVersion": "30.0000.0000",
     "Guid": "a8a98be3-67d6-49fb-b35a-ab7ab3c24bfe",
     "DeviceType": "Video Server",
     "Manufacturer": "Apple",
@@ -18,8 +18,8 @@
       "Website": "",
       "PhoneNumber": ""
     },
-    "DriverVersion": "0.0.001.0021",
-    "VersionDate": "2026-12-19 00:00:00.000"
+    "DriverVersion": "0.0.001.0039",
+    "VersionDate": "2026-12-23 00:00:00.000"
   },
   "ConfigurationSteps": {
     "Items": [
@@ -30,13 +30,83 @@
         "Required": true,
         "Persistent": true,
         "ValueType": "String"
+      },
+      {
+        "Id": "EnableStableAvailability",
+        "Title": "Protect availability during connection loss",
+        "Description": "Keep Home routing stable during a Companion reconnect while this paired Apple TV continues advertising. Commands are unavailable until control returns.",
+        "Required": false,
+        "Persistent": true,
+        "ValueType": "Boolean",
+        "DefaultValue": false
+      },
+      {
+        "Id": "EnablePlaybackProtection",
+        "Title": "Protect against unsolicited playback",
+        "Description": "Check all rooms before pausing unexpected on-demand playback. Requires the Home source ID and verified processor SSH settings.",
+        "Required": false,
+        "Persistent": true,
+        "ValueType": "Boolean",
+        "DefaultValue": false
+      },
+      {
+        "Id": "HomeMediaSourceId",
+        "Title": "Home media source ID",
+        "Description": "Use the media source ID for this player, which can differ from the device ID.",
+        "Required": false,
+        "Persistent": true,
+        "ValueType": "String"
+      },
+      {
+        "Id": "ProcessorSshHost",
+        "Title": "Processor SSH Host",
+        "Description": "Leave blank to use the processor's primary IPv4 address.",
+        "Persistent": true,
+        "ValueType": "String"
+      },
+      {
+        "Id": "ProcessorSshUserName",
+        "Title": "Processor SSH User Name",
+        "Persistent": true,
+        "ValueType": "String"
+      },
+      {
+        "Id": "ProcessorSshPassword",
+        "Title": "Processor SSH Password",
+        "Persistent": true,
+        "ValueType": "String",
+        "Masked": true
+      },
+      {
+        "Id": "ProcessorSshFingerprint",
+        "Title": "Processor SSH Host Key Fingerprint",
+        "Description": "Enter the verified SHA-256 SSH host key fingerprint.",
+        "Persistent": true,
+        "ValueType": "String"
+      },
+      {
+        "Id": "ResumeOnSourceSelection",
+        "Title": "Resume playback on source selection",
+        "Description": "Resume only the same programme automatically paused when the last room stopped using this source. Requires route monitoring. Manual pauses stay paused.",
+        "Required": false,
+        "Persistent": true,
+        "ValueType": "Boolean",
+        "DefaultValue": false
       }
     ],
     "Steps": [
       {
         "StepId": "AppleTvConfiguration",
         "Items": [
-          "AppleTvName"
+          "AppleTvName",
+          "EnableStableAvailability",
+          "EnablePlaybackProtection",
+          "HomeMediaSourceId",
+          "ProcessorSshHost",
+          "ProcessorSshUserName",
+          "ProcessorSshPassword",
+          "ProcessorSshFingerprint",
+          "ResumeOnSourceSelection"
         ],
         "NextStep": null
       }

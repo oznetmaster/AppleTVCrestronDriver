@@ -1,0 +1,3 @@
+Apple TV control uses AppleTVControlLibrary 2.2.8. The transport parameter for timed skip is documented by the pyatv Companion implementation.
+https://github.com/postlund/pyatv/blob/master/pyatv/protocols/companion/__init__.py
+See THIRD-PARTY-NOTICES.txt for upstream licensing and protocol credits.

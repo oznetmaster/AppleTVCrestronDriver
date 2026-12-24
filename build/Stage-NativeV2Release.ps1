@@ -4,6 +4,7 @@ param(
     [Parameter(Mandatory)][string]$Version,
     [string]$ManifestUtilPath,
     [string]$CecilPath,
+    [string]$DevToolsConsole,
     [string]$ArtifactsDirectory,
     [string]$FrozenPackagePath,
     [switch]$Prerelease
@@ -47,7 +48,7 @@ if ($FrozenPackagePath) {
         try { $manifest = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
     } finally { $zip.Dispose() }
     if ($manifest.baseModel -cne $delivery.driverModel -or $manifest.driverId -ine $delivery.driverId -or
-        $manifest.driverVersion -cne $delivery.driverVersion -or $manifest.sdkVersion -cne '29.0000.0000') {
+        $manifest.driverVersion -cne $delivery.driverVersion -or $manifest.sdkVersion -cne '30.0000.0000') {
         throw 'Frozen package model, driver ID, version or SDK differs from the reviewed delivery manifest.'
     }
     $receipt = @{ Package = $payload.FullName; Sha256 = $delivery.payloadSha256; Guid = $manifest.driverId; Model = $manifest.baseModel; Version = $manifest.driverVersion }
@@ -56,22 +57,23 @@ if ($FrozenPackagePath) {
 } else {
     if (!$ManifestUtilPath) {
         $sdkPackage = 'crestron.devicedrivers.manifestutil'
-        $sdkVersion = '29.0.10'
+        $sdkVersion = '30.0.9'
         $archive = Join-Path $scratch 'ManifestUtil.nupkg'
         Invoke-WebRequest "https://api.nuget.org/v3-flatcontainer/$sdkPackage/$sdkVersion/$sdkPackage.$sdkVersion.nupkg" -OutFile $archive
         $toolDirectory = Join-Path $scratch 'ManifestUtil'
         [IO.Compression.ZipFile]::ExtractToDirectory($archive, $toolDirectory)
         $ManifestUtilPath = Join-Path $toolDirectory 'tools/net8.0/any/ManifestUtil.dll'
     }
+    if (!$DevToolsConsole) { throw 'Supply the DevTools console to build and verify dependency notices.' }
     $nativeOutput = Join-Path $scratch 'driver'
-    $buildArgs = @{ OutputDirectory = $nativeOutput; ManifestUtilPath = (Get-Item -LiteralPath $ManifestUtilPath).FullName; CecilPath = $CecilPath }
+    $buildArgs = @{ OutputDirectory = $nativeOutput; ManifestUtilPath = (Get-Item -LiteralPath $ManifestUtilPath).FullName; CecilPath = $CecilPath; DevToolsConsole = $DevToolsConsole }
     if (!$Prerelease) { $buildArgs.ReleaseVersion = $Version }
     & (Join-Path $projectDirectory 'Build-LabPackage.ps1') @buildArgs
     $receipt = Get-Content -LiteralPath (Join-Path $nativeOutput 'Candidate.json') -Raw | ConvertFrom-Json
 }
 $payload = Get-Item -LiteralPath $receipt.Package
 $payloadHash = (Get-FileHash -LiteralPath $payload.FullName).Hash.ToLowerInvariant()
-if ($payloadHash -cne $receipt.Sha256 -or (!$Prerelease -and [version]$receipt.Version -ne [version]"$Version.0")) {
+if ($payloadHash -ine $receipt.Sha256 -or (!$Prerelease -and [version]$receipt.Version -ne [version]"$Version.0")) {
     throw 'Native V2 package differs from the verified build receipt.'
 }
 Copy-Item -LiteralPath $payload.FullName -Destination $out

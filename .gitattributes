@@ -71,3 +71,26 @@ build/shared/test-coverage/** text eol=lf
 # Reviewed notices are hash-pinned to the exact source bytes.
 /dependency-notices-documents/* -text
 /AppleTVCrestronDriverV2/THIRD-PARTY-NOTICES.txt -text
+/AppleTVCrestronDriverV2/licenses/Previous-Driver-Notices.txt -text
+
+/AppleTVCrestronDriverV2/LICENSE -text
+/AppleTVCrestronDriverV2/Protocol-references.txt -text
+/AppleTVCrestronDriverV2/MRP-LICENSE -text
+/AppleTVCrestronDriverV2/MRP-THIRD-PARTY-NOTICES.txt -text
+/AppleTVCrestronDriverV2/MRP-ATTRIBUTIONS.md -text
+/AppleTVCrestronDriverV2/licenses/reviewed/microsoft.extensions.dependencyinjection.abstractions-10.0.12-notices.txt -text
+/AppleTVCrestronDriverV2/licenses/reviewed/microsoft.extensions.logging.abstractions-10.0.12-notices.txt -text
+/AppleTVCrestronDriverV2/licenses/reviewed/ssh-net.txt -text
+/AppleTVCrestronDriverV2/licenses/reviewed/system.diagnostics.diagnosticsource-10.0.12-notices.txt -text
+/AppleTVCrestronDriverV2/licenses/reviewed/system.formats.asn1-10.0.10-notices.txt -text
+
+/AppleTVCrestronDriverV2/LICENSE -text
+/AppleTVCrestronDriverV2/Protocol-references.txt -text
+/AppleTVCrestronDriverV2/MRP-LICENSE -text
+/AppleTVCrestronDriverV2/MRP-THIRD-PARTY-NOTICES.txt -text
+/AppleTVCrestronDriverV2/MRP-ATTRIBUTIONS.md -text
+/AppleTVCrestronDriverV2/licenses/reviewed/microsoft.extensions.dependencyinjection.abstractions-10.0.12-notices.txt -text
+/AppleTVCrestronDriverV2/licenses/reviewed/microsoft.extensions.logging.abstractions-10.0.12-notices.txt -text
+/AppleTVCrestronDriverV2/licenses/reviewed/ssh-net.txt -text
+/AppleTVCrestronDriverV2/licenses/reviewed/system.diagnostics.diagnosticsource-10.0.12-notices.txt -text
+/AppleTVCrestronDriverV2/licenses/reviewed/system.formats.asn1-10.0.10-notices.txt -text

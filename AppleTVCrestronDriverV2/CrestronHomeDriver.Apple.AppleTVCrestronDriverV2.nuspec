@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd">
   <metadata>
+    <copyright>Copyright (c) 2026 Neil Colvin</copyright>
     <id>CrestronHomeDriver.Apple.AppleTVCrestronDriverV2</id>
     <version>0.1.0-beta.5</version>
     <title>AppleTVCrestronDriverV2</title>

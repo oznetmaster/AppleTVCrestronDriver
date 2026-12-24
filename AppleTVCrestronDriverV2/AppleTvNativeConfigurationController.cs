@@ -9,16 +9,18 @@ using Crestron.DeviceDrivers.SDK.EntityModel;
 
 namespace AppleTV.CrestronDriver.Extension;
 
-// The SDK-managed settings contain only the name. The PIN exists only in the wizard's next-step response.
+// The SDK stores the name and availability preference. The PIN exists only in the wizard's next-step response.
 internal sealed class AppleTvNativeConfigurationController : DelegateDataDrivenConfigurationController, IDriverConfigurationController
 	{
-	private const string NameStep = "AppleTvConfiguration";
-	private const string PairingStep = "AppleTvPairing";
-	private const string NameItem = "AppleTvName";
-	private const string PinItem = "PairingPin";
+	private const string NAME_STEP = "AppleTvConfiguration";
+	private const string PAIRING_STEP = "AppleTvPairing";
+	private const string NAME_ITEM = "AppleTvName";
+	private const string PIN_ITEM = "PairingPin";
 	private readonly object _wizardLock = new ();
 	private readonly AppleTvNativePairing _pairing;
 	private string _pendingName;
+	private Dictionary<string, string> _pendingSettings;
+
 
 	internal AppleTvNativeConfigurationController (DataDrivenConfigurationControllerArgs args,
 		ApplyConfigurationItemValuesFunc apply, AppleTvNativePairing pairing)
@@ -30,7 +32,9 @@ internal sealed class AppleTvNativeConfigurationController : DelegateDataDrivenC
 	ApplyConfigurationResult IDriverConfigurationController.ApplyConfiguration (IDictionary<string, string> values)
 		{
 		lock (_wizardLock)
+			{
 			return base.ApplyConfiguration (values);
+			}
 		}
 
 	internal void ApplyAdvertisedName (string name, Func<bool> isCurrentConnection)
@@ -38,7 +42,9 @@ internal sealed class AppleTvNativeConfigurationController : DelegateDataDrivenC
 		lock (_wizardLock)
 			{
 			if (_pendingName is null && isCurrentConnection ())
-				base.ApplyConfiguration (new Dictionary<string, string> { { NameItem, name } });
+				{
+				base.ApplyConfiguration (new Dictionary<string, string> { { NAME_ITEM, name } });
+				}
 			}
 		}
 
@@ -46,6 +52,7 @@ internal sealed class AppleTvNativeConfigurationController : DelegateDataDrivenC
 		{
 		lock (_wizardLock)
 			{
+			_pendingSettings = null;
 			_pendingName = null;
 			_pairing.Cancel ();
 			return base.GetFirstConfigurationStep ();
@@ -54,30 +61,64 @@ internal sealed class AppleTvNativeConfigurationController : DelegateDataDrivenC
 
 	ApplyConfigurationStepResult IDriverConfigurationController.ApplyConfigurationStep (string stepId, IDictionary<string, string> values)
 		{
-		lock (_wizardLock)
+		if (stepId == PAIRING_STEP)
 			{
-			if (stepId == PairingStep)
+			string name;
+			AppleTvNativePairing.Attempt attempt;
+			lock (_wizardLock)
 				{
-				if (_pendingName is null)
-					return ApplyConfigurationStepResult.Create (base.GetFirstConfigurationStep (), null, null,
-						"Enter the Apple TV name to restart pairing.");
-				values.TryGetValue (PinItem, out string code);
-				ConfigurationItemErrors errors = _pairing.Apply (_pendingName, code, out _);
-				if (errors is not null)
-					return PairingPrompt (errors);
-
-				var confirmed = new Dictionary<string, string> { { NameItem, _pendingName } };
-				_pendingName = null;
-				return base.ApplyConfigurationStep (NameStep, confirmed);
+				name = _pendingName;
+				attempt = _pairing.Current;
 				}
 
-			if (stepId == NameStep)
+			if (name == null || attempt == null)
 				{
+				return Restart ();
+				}
+
+			values.TryGetValue (PIN_ITEM, out string code);
+			ConfigurationItemErrors errors = attempt.Apply (name, code, out _);
+			lock (_wizardLock)
+				{
+				if (!ReferenceEquals (_pairing.Current, attempt) || attempt.Closed || _pendingName != name)
+					{
+					return Restart ();
+					}
+
+				if (errors is not null)
+					{
+					return PairingPrompt (errors);
+					}
+
+				var confirmed = new Dictionary<string, string> { { NAME_ITEM, _pendingName } };
+				if (_pendingSettings != null)
+					{
+					foreach (var pair in _pendingSettings)
+						{
+						confirmed[pair.Key] = pair.Value;
+						}
+					}
+
+				_pendingSettings = null;
+				_pendingName = null;
+				return base.ApplyConfigurationStep (NAME_STEP, confirmed);
+				}
+
+			}
+
+		lock (_wizardLock)
+			{
+			if (stepId == NAME_STEP)
+				{
+				_pendingSettings = null;
 				_pendingName = null;
 				_pairing.Cancel ();
-				if (values.TryGetValue (NameItem, out string name) && !string.IsNullOrWhiteSpace (name)
+				if (values.TryGetValue (NAME_ITEM, out string name) && !string.IsNullOrWhiteSpace (name)
 					&& !AppleTvNativeLink.HasCompletePairing (AppleTvNativeLink.ReadPairing (name)))
 					{
+					_pendingSettings = new Dictionary<string, string> (values);
+					_pendingSettings.Remove (PIN_ITEM);
+					_pendingSettings.Remove (NAME_ITEM);
 					_pendingName = name.Trim ();
 					return PairingPrompt ();
 					}
@@ -87,18 +128,21 @@ internal sealed class AppleTvNativeConfigurationController : DelegateDataDrivenC
 			}
 		}
 
+	private ApplyConfigurationStepResult Restart () => ApplyConfigurationStepResult.Create (base.GetFirstConfigurationStep (), null, null,
+"Enter the Apple TV name to restart pairing.");
+
 	private static ApplyConfigurationStepResult PairingPrompt (ConfigurationItemErrors errors = null)
 		{
 		var item = new ConfigurationItem
 			{
-			Id = PinItem,
+			Id = PIN_ITEM,
 			Title = new DriverEntityLocalizedString ("Apple TV Pairing Code", null),
 			Description = new DriverEntityLocalizedString ("Submit this field blank to request a fresh code on the Apple TV. Enter the four-digit code and submit again.", null),
 			Availability = ConfigurationItemAvailability.FirstTimeConfiguration,
 			ValueType = ConfigurationItemValueType.String,
 			Value = new ConfigurationItemValue ()
 			};
-		return ApplyConfigurationStepResult.Create (new ConfigurationStep (PairingStep, new[] { item }),
+		return ApplyConfigurationStepResult.Create (new ConfigurationStep (PAIRING_STEP, new[] { item }),
 			null, errors?.ConfigurationErrorsByItemId, errors?.ErrorMessage);
 		}
 	}

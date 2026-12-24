@@ -3,10 +3,10 @@ param(
     [Parameter(ParameterSetName='Simulation')][switch]$Simulation,
     [Parameter(ParameterSetName='PairVerify')][switch]$PairVerify,
     [Parameter(ParameterSetName='Driver')][string]$ReleaseVersion,
-    [string]$ManifestUtilPath = (Join-Path $env:USERPROFILE '.nuget/packages/crestron.devicedrivers.manifestutil/29.0.10/tools/net8.0/any/ManifestUtil.dll'),
+    [string]$ManifestUtilPath = (Join-Path $env:USERPROFILE '.nuget/packages/crestron.devicedrivers.manifestutil/30.0.9/tools/net8.0/any/ManifestUtil.dll'),
     [string]$CecilPath,
     [string]$OutputDirectory,
-    [string]$NoticeConsolePath,
+    [Parameter(Mandatory)][string]$DevToolsConsole,
     [switch]$NoRestore
 )
 $ErrorActionPreference = 'Stop'
@@ -39,12 +39,20 @@ dotnet build (Join-Path $PSScriptRoot 'AppleTVCrestronDriverV2.csproj') -c Relea
 if ($LASTEXITCODE) { throw 'Native Video Server compile failed.' }
 
 $input = Join-Path $bin "$name.dll"
-$dependencies = Get-ChildItem -LiteralPath $bin -Filter '*.dll' | Where-Object Name -match '^(AppleTvControlLibrary(\.Discovery)?|AppleTv\.Hap|BouncyCastle\.Cryptography|plist-cil|Microsoft\.Bcl\.(AsyncInterfaces|Memory)|System\.(Buffers|Memory|Numerics\.Vectors|Runtime\.CompilerServices\.Unsafe|Threading\.Tasks\.Extensions)|Hafner\.Compatibility\..+)\.dll$'
+$dependencies = Get-ChildItem -LiteralPath $bin -Filter '*.dll' | Where-Object Name -match '^(HomePlaybackProtection|Renci\.SshNet|Microsoft\.Extensions\.(Logging|DependencyInjection)\.Abstractions|System\.(Formats\.Asn1|Diagnostics\.DiagnosticSource)|Google\.Protobuf|AppleTvControlLibrary(\.Discovery|\.Mrp)?|AppleTv\.Hap|BouncyCastle\.Cryptography|plist-cil|Microsoft\.Bcl\.(AsyncInterfaces|Memory)|System\.(Buffers|Memory|Numerics\.Vectors|Runtime\.CompilerServices\.Unsafe|Threading\.Tasks\.Extensions)|Hafner\.Compatibility\..+)\.dll$'
 if (@($dependencies | Where-Object Name -in 'AppleTvControlLibrary.dll','AppleTvControlLibrary.Discovery.dll','AppleTv.Hap.dll').Count -ne 3) {
     throw 'The maintained Apple TV session libraries are missing.'
 }
 $list = Join-Path $bin 'merge_inputs.txt'
 [IO.File]::WriteAllLines($list, [string[]](@($input) + @($dependencies.FullName)))
+$snapshot=New-Item -ItemType Directory -Path (Join-Path $bin ('review-'+[guid]::NewGuid().ToString('N'))) -Force
+$raw=Join-Path $snapshot.FullName "$name.dll"
+Copy-Item -LiteralPath $input -Destination $raw -Force
+$reviewList=Join-Path $snapshot.FullName 'original-inputs.txt'
+[IO.File]::WriteAllLines($reviewList,[string[]](@($raw)+@($dependencies.FullName)))
+$noticeArgs=@('--manifest',"$PSScriptRoot/dependency-notices.json",'--merge-inputs',$reviewList,'--driver-assembly',$raw,'--receipt',"$($snapshot.FullName)/receipt.json")
+& $DevToolsConsole submission dependency-notices stage @noticeArgs --include-directory $snapshot.FullName
+if($LASTEXITCODE){throw 'Notice verification failed'}
 & "$scripts/ILRepackMerge.ps1" -TargetPath $input -InputListFile $list -LibDir $bin -FxRefDir $references -FxRuntimeDir $framework
 if ($LASTEXITCODE) { throw 'Native Video Server merge failed.' }
 
@@ -59,22 +67,13 @@ foreach ($folder in @('Translations', 'UiDefinitions')) {
         Where-Object Extension -in '.json','.xml' | Copy-Item -Destination $resources -Force
 }
 New-Item -ItemType Directory -Path $output -Force | Out-Null
-$noticeDirectory = Join-Path $patched 'IncludeInPkg'
-$reportDirectory = (New-Item -ItemType Directory -Path (Join-Path $output ('notice-verification-' + [Guid]::NewGuid().ToString('N')))).FullName
-$receipt = Join-Path $reportDirectory 'notices-stage.json'
-$report = Join-Path $reportDirectory 'packaged-notices.json'
-$console = & (Join-Path $repo 'tools/Get-DependencyNoticeConsole.ps1') -ConsolePath $NoticeConsolePath -ToolDirectory (Join-Path $repo 'artifacts/notice-console')
-$inventory = Join-Path $repo 'dependency-notices.json'
-$notice = Join-Path $noticeDirectory 'THIRD-PARTY-NOTICES.txt'
-if (Test-Path -LiteralPath $notice) { Remove-Item -LiteralPath $notice }
-& $console submission dependency-notices stage --manifest $inventory --merge-inputs $list --driver-assembly $input --include-directory $noticeDirectory --receipt $receipt
-if ($LASTEXITCODE) { throw 'Dependency notices staging failed.' }
+Copy-Item -LiteralPath "$($snapshot.FullName)/THIRD-PARTY-NOTICES.txt" -Destination "$patched/IncludeInPkg" -Force
 dotnet exec --roll-forward LatestMajor $ManifestUtilPath --file $payload --lib $bin --output $output
-if ($LASTEXITCODE) { throw 'ManifestUtil 29 failed.' }
+if ($LASTEXITCODE) { throw 'ManifestUtil 30 failed.' }
 $package = Join-Path $output "$name.pkg"
 & "$scripts/FixPkgPathSeparators.ps1" -PkgPath $package
-& $console submission dependency-notices verify --manifest $inventory --merge-inputs $list --driver-assembly $input --receipt $receipt --package $package --report $report
-if ($LASTEXITCODE) { throw 'Packaged dependency notices verification failed.' }
+& $DevToolsConsole submission dependency-notices verify @noticeArgs --package $package --report "$output/packaged-notices.json"
+if($LASTEXITCODE){throw 'Invalid package notices'}
 $zip = [IO.Compression.ZipFile]::OpenRead($package)
 try {
     $entry = $zip.GetEntry("$name.dat")
@@ -82,7 +81,7 @@ try {
     $reader = [IO.StreamReader]::new($entry.Open())
     try { $manifest = $reader.ReadToEnd() | ConvertFrom-Json }
     finally { $reader.Dispose() }
-    if ($manifest.sdkVersion -ne '29.0000.0000' -or $manifest.deviceType -ne 'Video Server' -or
+    if ($manifest.sdkVersion -ne '30.0000.0000' -or $manifest.deviceType -ne 'Video Server' -or
         $manifest.baseModel -cne $model -or [guid]$manifest.driverId -ne [guid]$general.Guid -or
         [version]$manifest.driverVersion -ne [version]$version) {
         throw 'Unexpected Native V2 package identity.'

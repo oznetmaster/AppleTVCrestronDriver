@@ -16,16 +16,45 @@ namespace AppleTV.CrestronDriver.Extension;
 // Discovery metadata belongs to Native V2, including when it uses a read-only legacy pairing.
 internal sealed class AppleTvNativeDiscoveryIdentity (ICredentialFileStore store)
 	{
-	private static readonly object StoreLock = new ();
+	private static readonly object _storeLock = new ();
 
 	[DataContract]
 	internal sealed class Binding
 		{
-		[DataMember] internal string PairingId { get; set; }
-		[DataMember] internal string Address { get; set; }
-		[DataMember] internal int Port { get; set; }
-		[DataMember] internal string AdvertisedId { get; set; }
-		[DataMember] internal string[] Names { get; set; }
+		[DataMember]
+		internal string PairingId
+			{
+			get;
+			set;
+			}
+
+		[DataMember]
+		internal string Address
+			{
+			get;
+			set;
+			}
+
+		[DataMember]
+		internal int Port
+			{
+			get;
+			set;
+			}
+
+		[DataMember]
+		internal string AdvertisedId
+			{
+			get;
+			set;
+			}
+
+		[DataMember]
+		internal string[] Names
+			{
+			get;
+			set;
+			}
 		}
 
 	internal Binding Read (string pairingId)
@@ -49,7 +78,7 @@ internal sealed class AppleTvNativeDiscoveryIdentity (ICredentialFileStore store
 	internal void Remember (string pairingId, string configuredName, CompanionDiscoveryResult service)
 		{
 		// Only called for the address and port of an authenticated live Companion session.
-		lock (StoreLock)
+		lock (_storeLock)
 			{
 			Binding previous = Read (pairingId);
 			string address = service.Address.ToString ();
@@ -61,12 +90,18 @@ internal sealed class AppleTvNativeDiscoveryIdentity (ICredentialFileStore store
 				.ToArray ();
 			if (previous?.Address == address && previous.Port == service.Port && previous.AdvertisedId == advertisedId
 				&& names.SequenceEqual (previous.Names ?? []))
+				{
 				return;
+				}
 
 			using var buffer = new MemoryStream ();
 			new DataContractJsonSerializer (typeof (Binding)).WriteObject (buffer, new Binding
 				{
-				PairingId = pairingId, Address = address, Port = service.Port, AdvertisedId = advertisedId, Names = names
+				PairingId = pairingId,
+				Address = address,
+				Port = service.Port,
+				AdvertisedId = advertisedId,
+				Names = names
 				});
 			store.WriteAtomically (Entry (pairingId), buffer.ToArray ());
 			}
@@ -89,10 +124,16 @@ internal sealed class AppleTvNativeDiscoveryIdentity (ICredentialFileStore store
 	private static int MatchPriority (CompanionDiscoveryResult service, AppleTvStoredDevice pairing, Binding binding, string advertisedId)
 		{
 		if (!string.IsNullOrEmpty (advertisedId) && string.Equals (advertisedId, service.UniqueId, StringComparison.OrdinalIgnoreCase))
+			{
 			return 3;
+			}
+
 		string address = service.Address.ToString ();
 		if (address == binding?.Address || address == pairing.Address)
+			{
 			return 2;
+			}
+
 		return SameName (service.Name, pairing.Name) || binding?.Names?.Any (name => SameName (name, service.Name)) == true ? 1 : 0;
 		}
 

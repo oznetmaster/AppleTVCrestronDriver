@@ -1,6 +1,6 @@
 # AppleTVCrestronDriverV2 user guide
 
-**Requires Crestron Home OS 4.013.0176 Early Access or later.** Check the processor firmware before installing. The beta was verified on build 4.013.0176.
+**Requires Crestron Home OS 4.013.0179 Early Access or later.** Check the processor firmware before installing. The earlier .0038 build was tested on this firmware. The release package received offline validation.
 
 ## Install and pair
 
@@ -63,7 +63,7 @@ To roll back, disable Native V2, re-enable the old Video Server and restore the 
 
 | Symptom | Check |
 | --- | --- |
-| The driver is missing from the device list | Verify the processor runs 4.013.0176 Early Access or later, confirm the `.pkg` import completed and search for **AppleTVCrestronDriverV2**. |
+| The driver is missing from the device list | Verify the processor runs 4.013.0179 Early Access or later, confirm the `.pkg` import completed and search for **AppleTVCrestronDriverV2**. |
 | No pairing code appears | Wake the Apple TV, verify its advertised name, and submit the configuration form with its code field blank to request a fresh code. |
 | The Apple TV is offline | Check power and local network connectivity. Allow time for the driver to rediscover the paired device after a restart, update or rename. |
 | The source opens with no picture or sound | Check the physical HDMI path and the room's allowed source and input assignment. On a passive screen, verify the selected input manually. |

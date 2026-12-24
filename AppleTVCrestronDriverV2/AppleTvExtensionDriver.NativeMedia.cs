@@ -2,7 +2,9 @@
 
 using System;
 using System.Collections.Generic;
+using System.Threading;
 
+using Crestron.DeviceDrivers.EntityModel.Data;
 using Crestron.DeviceDrivers.SDK.EntityModel.Attributes;
 
 namespace AppleTV.CrestronDriver.Extension;
@@ -56,25 +58,96 @@ public sealed partial class AppleTvExtensionDriver
 			{
 			DevicePower? state = NativePower;
 			if (state == _publishedNativePower)
+				{
 				return;
+				}
+
 			_publishedNativePower = state;
-			NotifyPropertyChanged ("devicePower:state", CreateValueForObject (state));
+			FeedbackChanged (() => NotifyPropertyChanged ("devicePower:state", CreateValueForObject (state)));
 			}
 		}
 
 	[EntityCommand (Id = "mediaDevice:route")]
 	public void RouteNative ([EntityParameter] IDictionary<string, ActiveRoute> routes)
 		{
+		if (!ValidateVideoRoute (routes))
+			{
+			return;
+			}
+#if !NATIVE_VIDEO_SIMULATION && !NATIVE_VIDEO_PAIR_VERIFY
+		Interlocked.Increment (ref _videoSelections);
+		AppleTvControlLink link;
+		lock (_stateLock)
+			{
+			link = _disposed || !ControlAvailable ? null : _bridgeClient;
+			}
+
+		if (link != null)
+			{
+			_ = RecoverSelectionAsync (link);
+			}
+
+		FeedbackChanged (() => NotifyPropertyChanged ("videoSelectionCount", new DriverEntityValue (VideoSelectionCount)));
+#endif
+		}
+
+	private int _videoSelections;
+	private int _selectionWakes;
+	private int _nativePowerOnCalls;
+
+	[EntityProperty (Id = "nativePowerOnCount")]
+	public int NativePowerOnCount => Volatile.Read (ref _nativePowerOnCalls);
+
+	[EntityProperty (Id = "videoSelectionCount")]
+	public int VideoSelectionCount => Volatile.Read (ref _videoSelections);
+
+	[EntityProperty (Id = "selectionWakeCount")]
+	public int SelectionWakeCount => Volatile.Read (ref _selectionWakes);
+
+#if !NATIVE_VIDEO_SIMULATION && !NATIVE_VIDEO_PAIR_VERIFY
+	private async System.Threading.Tasks.Task RecoverSelectionAsync (AppleTvControlLink link)
+		{
+		try
+			{
+			if (!await link.WakeIfSelectedAsleepAsync ().ConfigureAwait (false))
+				{
+				return;
+				}
+
+			Interlocked.Increment (ref _selectionWakes);
+			if (!_disposed && ReferenceEquals (_bridgeClient, link))
+				{
+				FeedbackChanged (() => NotifyPropertyChanged ("selectionWakeCount", new DriverEntityValue (SelectionWakeCount)));
+				}
+			}
+		catch (Exception ex)
+			{
+			LogWarning ("Apple TV selection recovery failed: " + ex.GetType ().Name);
+			}
+		}
+#endif
+
+	internal static bool ValidateVideoRoute (IDictionary<string, ActiveRoute> routes)
+		{
 		// The installed Apple TV is permanently connected internally to its only HDMI output.
 		if (routes is null || routes.Count != 1 || !routes.TryGetValue (HDMI_OUTPUT, out ActiveRoute route)
 			|| route is null || (route.Audio is null && route.Video is null)
 			|| (route.Audio is not null && route.Audio != APPLE_TV_SOURCE)
 			|| (route.Video is not null && route.Video != APPLE_TV_SOURCE))
+			{
 			throw new ArgumentException ("The only available route is Apple TV to HDMI Output.", nameof (routes));
+			}
+
+		return route.Video == APPLE_TV_SOURCE;
 		}
 
 	[EntityCommand (Id = "devicePower:on")]
-	public void NativePowerOn () => SetPowerIsOn (true);
+	public void NativePowerOn ()
+		{
+		Interlocked.Increment (ref _nativePowerOnCalls);
+		SetPowerIsOn (true);
+		FeedbackChanged (() => NotifyPropertyChanged ("nativePowerOnCount", new DriverEntityValue (NativePowerOnCount)));
+		}
 
 	[EntityCommand (Id = "devicePower:off")]
 	public void NativePowerOff () => SetPowerIsOn (false);
@@ -121,62 +194,129 @@ public sealed partial class AppleTvExtensionDriver
 	private void SendNativePlayback (string command, CommandFunction action)
 		{
 		if (action != CommandFunction.Low)
+			{
 			_ = SendBridgeCommandAsync ("CMD:MEDIA:" + command, command);
+			}
 		}
 
 	private void SendNativeButton (string button, CommandFunction action)
 		{
 		string operation = action switch
 			{
-			CommandFunction.Pulse => "HID",
-			CommandFunction.High => "HIDDOWN",
-			CommandFunction.Low => "HIDUP",
-			_ => throw new ArgumentOutOfRangeException (nameof (action)),
-			};
+				CommandFunction.Pulse => "HID",
+				CommandFunction.High => "HIDDOWN",
+				CommandFunction.Low => "HIDUP",
+				_ => throw new ArgumentOutOfRangeException (nameof (action)),
+				};
 		_ = SendBridgeCommandAsync ($"CMD:{operation}:{button}", button);
 		}
 
 	[EntityDataType (Id = "mediaDevice:Node")]
 	public sealed class MediaNode (string name, ICollection<MediaContent> content)
 		{
-		[EntityProperty] public string Name { get; } = name;
-		[EntityProperty] public ICollection<MediaContent> ContentAttributes { get; } = content;
+		[EntityProperty]
+		public string Name
+			{
+			get;
+			} = name;
+
+		[EntityProperty]
+		public ICollection<MediaContent> ContentAttributes
+			{
+			get;
+			} = content;
 		}
 
 	[EntityDataType (Id = "mediaDevice:Connector")]
 	public sealed class MediaConnector (string name, string node, ICollection<MediaContent> content, ConnectorType type)
 		{
-		[EntityProperty] public string Name { get; } = name;
-		[EntityProperty] public string Node { get; } = node;
-		[EntityProperty] public string Group => "hdmiOutJack";
-		[EntityProperty] public ICollection<MediaContent> ContentAttributes { get; } = content;
-		[EntityProperty] public ConnectorType Type { get; } = type;
+		[EntityProperty]
+		public string Name
+			{
+			get;
+			} = name;
+
+		[EntityProperty]
+		public string Node
+			{
+			get;
+			} = node;
+
+		[EntityProperty]
+		public string Group => "hdmiOutJack";
+
+		[EntityProperty]
+		public ICollection<MediaContent> ContentAttributes
+			{
+			get;
+			} = content;
+
+		[EntityProperty]
+		public ConnectorType Type
+			{
+			get;
+			} = type;
 		}
 
 	[EntityDataType (Id = "mediaDevice:AvailableRoute")]
 	public sealed class AvailableRoute (ICollection<string> audioSources, ICollection<string> videoSources, bool permanentlyActive)
 		{
-		[EntityProperty] public ICollection<string> AudioSources { get; } = audioSources;
-		[EntityProperty] public ICollection<string> VideoSources { get; } = videoSources;
-		[EntityProperty] public bool PermanentlyActive { get; } = permanentlyActive;
+		[EntityProperty]
+		public ICollection<string> AudioSources
+			{
+			get;
+			} = audioSources;
+
+		[EntityProperty]
+		public ICollection<string> VideoSources
+			{
+			get;
+			} = videoSources;
+
+		[EntityProperty]
+		public bool PermanentlyActive
+			{
+			get;
+			} = permanentlyActive;
 		}
 
 	[EntityDataType (Id = "mediaDevice:ActiveRoute")]
 	public sealed class ActiveRoute (string audio, string video)
 		{
-		[EntityProperty] public string Audio { get; } = audio;
-		[EntityProperty] public string Video { get; } = video;
+		[EntityProperty]
+		public string Audio
+			{
+			get;
+			} = audio;
+
+		[EntityProperty]
+		public string Video
+			{
+			get;
+			} = video;
 		}
 
 	[EntityDataType (Id = "mediaDevice:ContentAttribute")]
-	public enum MediaContent { Audio, StereoAudio, Video }
+	public enum MediaContent
+		{
+		Audio, StereoAudio, Video
+		}
 
 	[EntityDataType (Id = "mediaDevice:ConnectorType")]
-	public enum ConnectorType { Hdmi }
+	public enum ConnectorType
+		{
+		Hdmi
+		}
 
 	[EntityDataType (Id = "crestron:CommandFunction")]
-	public enum CommandFunction { Pulse, High, Low }
+	public enum CommandFunction
+		{
+		Pulse, High, Low
+		}
 
 	[EntityDataType (Id = "devicePower:State")]
-	public enum DevicePower { Off, PoweringOn, On, PoweringOff }
+	public enum DevicePower
+		{
+		Off, PoweringOn, On, PoweringOff
+		}
 	}

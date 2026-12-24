@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup><TargetFramework>net472</TargetFramework><OutputType>Exe</OutputType><LangVersion>latest</LangVersion><AssemblyName>MediaTests</AssemblyName><ImplicitUsings>enable</ImplicitUsings><AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects></PropertyGroup>
+<ItemGroup><ProjectReference Include="../AppleTVCrestronDriverV2/AppleTVCrestronDriverV2.csproj" /><Reference Include="System.Net.Http" /></ItemGroup></Project>

@@ -1,0 +1,3 @@
+[submodule "CrestronHomeMediaCommon"]
+	path = shared/CrestronHomeMediaCommon
+	url = https://github.com/oznetmaster/CrestronHomeMediaCommon.git

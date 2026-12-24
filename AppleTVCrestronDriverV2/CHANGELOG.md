@@ -1,5 +1,11 @@
 # AppleTVCrestronDriverV2 changelog
 
+## 0.2.0-beta.1
+
+- Adds Now Playing, optional resume on selection and availability protection.
+- Adds opt-in playback protection using verified processor SSH and the Home media source ID.
+- Uses AppleTvControlLibrary, AppleTvControlLibrary.Discovery and AppleTvControlLibrary.Mrp 2.2.9. V2 builds with SDK 30.
+
 ## [0.1.0-beta.5](https://github.com/oznetmaster/AppleTVCrestronDriver/releases/tag/native-v2-v0.1.0-beta.5)
 
 - Include the reviewed driver copyright and exact merged-dependency license notices inside the raw Crestron package.
