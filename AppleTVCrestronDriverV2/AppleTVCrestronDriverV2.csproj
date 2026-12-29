@@ -19,11 +19,13 @@
     <DefineConstants>$(DefineConstants);NATIVE_VIDEO_PAIR_VERIFY</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../shared/CrestronHomeMediaCommon/HomeAppGrid/AppGridPublisher.cs" Link="Shared/AppGridPublisher.cs" />
+    <Compile Include="../shared/CrestronHomeMediaCommon/HomeAppGrid/AppGridConfiguration.cs" Link="Shared/AppGridConfiguration.cs" />
     <Compile Include="../shared/CrestronHomeMediaCommon/HomeMediaAvailability/MediaAvailability.cs" Link="Shared/MediaAvailability.cs" />
     <InternalsVisibleTo Include="MediaTests" />
     <PackageReference Include="Crestron.DeviceDrivers.DevKit" Version="30.0.9" />
     <PackageReference Include="Crestron.SimplSharp.SDK.Library" Version="2.22.40" />
-    <PackageReference Include="AppleTvControlLibrary.Mrp" Version="[2.2.9]" />
+    <ProjectReference Include="../../AppleTVControlLibrary/src/AppleTv.Mrp/AppleTv.Mrp.csproj" />
     <PackageReference Include="AppleTVControlLibrary" Version="[2.2.9]" />
     <PackageReference Include="AppleTVControlLibrary.Discovery" Version="[2.2.9]" />
     <PackageReference Include="Microsoft.Bcl.Memory" Version="10.0.12" />

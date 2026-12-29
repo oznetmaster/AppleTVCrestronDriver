@@ -29,7 +29,7 @@ internal sealed class AppleTvSimulationLink (Action<string> log) : IDisposable
 		return Task.CompletedTask;
 		}
 
-	internal Task SendCommandAsync (string line)
+	internal Task SendCommandAsync (string line, AppleCommandHistory history = null, AppleCommandHistory.Entry record = null)
 		{
 		if (!IsConnected)
 			throw new InvalidOperationException ("The simulation link is closed.");

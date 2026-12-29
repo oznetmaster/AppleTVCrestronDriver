@@ -18,8 +18,8 @@
       "Website": "",
       "PhoneNumber": ""
     },
-    "DriverVersion": "0.0.001.0039",
-    "VersionDate": "2026-12-23 00:00:00.000"
+    "DriverVersion": "0.0.001.0047",
+    "VersionDate": "2026-12-28 00:00:00.000"
   },
   "ConfigurationSteps": {
     "Items": [
@@ -44,6 +44,15 @@
         "Id": "EnablePlaybackProtection",
         "Title": "Protect against unsolicited playback",
         "Description": "Check all rooms before pausing unexpected on-demand playback. Requires the Home source ID and verified processor SSH settings.",
+        "Required": false,
+        "Persistent": true,
+        "ValueType": "Boolean",
+        "DefaultValue": false
+      },
+      {
+        "Id": "EnableAppGrid",
+        "Title": "Enable Touchpanel Direct app grid",
+        "Description": "Share this player's installed apps with Touchpanel Direct on this processor. Requires this player's Home media source ID. Leave off for ordinary Home control.",
         "Required": false,
         "Persistent": true,
         "ValueType": "Boolean",
@@ -101,6 +110,7 @@
           "AppleTvName",
           "EnableStableAvailability",
           "EnablePlaybackProtection",
+          "EnableAppGrid",
           "HomeMediaSourceId",
           "ProcessorSshHost",
           "ProcessorSshUserName",

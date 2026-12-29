@@ -136,6 +136,7 @@ public sealed partial class AppleTvExtensionDriver
 
 	private async Task<bool> SendBridgeCommandAsync (string commandLine, string description)
 		{
+		var record = History.Receive (commandLine, CommandState);
 		AppleTvControlLink client;
 		lock (_stateLock)
 			{
@@ -144,17 +145,21 @@ public sealed partial class AppleTvExtensionDriver
 
 		if (client is null || !client.IsConnected)
 			{
+			History.Finish (record, "offline");
 			LogWarning ($"Cannot {description}: no active Apple TV bridge connection.");
 			return false;
 			}
 
 		try
 			{
-			await client.SendCommandAsync (commandLine).ConfigureAwait (false);
+			await client.SendCommandAsync (commandLine, History, record).ConfigureAwait (false);
+			History.Finish (record, "returned");
 			return true;
 			}
 		catch (Exception exception)
 			{
+			History.Finish (record, exception is TimeoutException ? "timeout" : exception is OperationCanceledException ? "cancelled" :
+				exception is System.IO.IOException ? "io-error" : "failed");
 			LogError ($"Failed to {description}: {exception.Message}");
 			return false;
 			}

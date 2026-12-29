@@ -28,21 +28,6 @@
           "System.Memory": "4.6.3"
         }
       },
-      "AppleTvControlLibrary.Mrp": {
-        "type": "Direct",
-        "requested": "[2.2.9, 2.2.9]",
-        "resolved": "2.2.9",
-        "contentHash": "pZLvx5xxz+oInC6t6JfUOPBajbUlPl9mejGFlckCa66pfGqDKBKeAQRTFSdcwBKDG/nyC+Gjv7LoFpzC8SfW+w==",
-        "dependencies": {
-          "BouncyCastle.Cryptography": "2.7.0",
-          "Google.Protobuf": "3.36.2",
-          "Hafner.Compatibility.MetaPackage": "1.9.0",
-          "Microsoft.Bcl.AsyncInterfaces": "10.0.12",
-          "Microsoft.Bcl.Memory": "10.0.12",
-          "System.Memory": "4.6.3",
-          "plist-cil": "2.2.0"
-        }
-      },
       "BouncyCastle.Cryptography": {
         "type": "Direct",
         "requested": "[2.7.0, )",
@@ -242,6 +227,18 @@
         "type": "Transitive",
         "resolved": "4.6.2",
         "contentHash": "yQgmjfFximrNm9LIV3mL6T5MzjeC+epeE5rl4hXxAlYmxby7RM1dPSkIKXk9HNkl6G54h2JHOmLD46+Pey+IRg=="
+      },
+      "AppleTvControlLibrary.Mrp": {
+        "type": "Project",
+        "dependencies": {
+          "BouncyCastle.Cryptography": "[2.7.0, )",
+          "Google.Protobuf": "[3.36.2, )",
+          "Hafner.Compatibility.MetaPackage": "[1.9.0, )",
+          "Microsoft.Bcl.AsyncInterfaces": "[10.0.12, )",
+          "Microsoft.Bcl.Memory": "[10.0.12, )",
+          "System.Memory": "[4.6.3, )",
+          "plist-cil": "[2.2.0, )"
+        }
       },
       "homeplaybackprotection": {
         "type": "Project"

@@ -143,6 +143,20 @@ public sealed partial class AppleTvExtensionDriver
 		private set => SetAndNotify ("nowPlayingSummary", value, ref field);
 		} = "";
 
+	[EntityProperty (Id = "appleTvTiming")]
+	public string TimingData
+		{
+		get;
+		private set => SetAndNotify ("appleTvTiming", value, ref field);
+		} = "";
+
+	private static string FormatTiming (MrpTimingSample s)
+		{
+		double? Age (double? ts) => (s.ObservedUtc - new DateTime (2001, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds - ts;
+		string Times (MrpTimingFields t) => FormattableString.Invariant ($"{t.Elapsed:F3}/{Age(t.Timestamp):F3}/{t.Rate:G}");
+		return FormattableString.Invariant ($"{s.Sequence} {s.ObservedUtc:HHmmss.fff} {(s.ContentUpdate?"U":"S")}{(s.Active?"+":"-")}{(s.IncludesItem?"i":"_")} {s.IncomingState}@{Age(s.StateTimestamp):F3} {Times(s.Incoming)}>{Times(s.Retained)} {s.State}={s.Position}");
+		}
+
 	[EntityProperty (Id = "nowPlayingStatus")]
 	[EntityPropertyMetadata (ExtensionUiProperty = true)]
 	public string NowStatus
@@ -276,12 +290,20 @@ public sealed partial class AppleTvExtensionDriver
 			_playbackCaption = p?.Summary ?? "";
 			NowSummary = _playbackCaption.Length > 0 ? _playbackCaption : StatusSummary;
 			PublishContent (p);
+			if (client == null) { TimingData = ""; return; }
+			var samples = client.Timing.Snapshot ();
+			if (_history != null)
+				foreach (var sample in samples)
+					if (sample.Active && sample.IncomingState != null)
+						_history.Observe (client.CommandStream, sample.Sequence, sample.ObservedUtc, sample.IncomingState.ToString ());
+			TimingData = string.Join ("|", samples.Skip (Math.Max (0, samples.Length - 12)).Select (FormatTiming));
 			}
 		}
 	}
 
 internal sealed partial class AppleTvNativeLink
 	{
+	internal readonly MrpTimingTrace Timing = new MrpTimingTrace ();
 	private ConnectionOwner _mediaStop;
 
 	internal bool IsCurrentMedia (ConnectionOwner run) => ReferenceEquals (run, Volatile.Read (ref _mediaStop));
@@ -400,7 +422,7 @@ internal sealed partial class AppleTvNativeLink
 			using var link = new AirPlayMrpConnection (ap);
 			link.ConnectionLost += error => fault.TrySetResult (true);
 			link.Connect ();
-			var states = new MrpPlayerStateManager ();
+			var states = new MrpPlayerStateManager { TimingTrace = Timing };
 			var protocol = new MrpProtocol (link, new SrpAuthHandler { PairingId = credentials.ClientId }, new MrpInfoSettings ())
 				{
 				AsyncSender = link.SendAsync,

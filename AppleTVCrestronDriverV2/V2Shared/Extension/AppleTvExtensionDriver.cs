@@ -70,8 +70,28 @@ public sealed partial class AppleTvExtensionDriver : ReflectedAttributeDriverEnt
 	private string _appleTvName = string.Empty;
 	private string _lastUniqueId = string.Empty;
 	private int _refreshStatusRequestVersion;
+#if NATIVE_VIDEO_SERVER && !NATIVE_VIDEO_SIMULATION && !NATIVE_VIDEO_PAIR_VERIFY
+	private readonly MediaGrid.AppGridPublisher _grid;
+	private string _lastGridStatus = "Disabled";
+
+	[EntityProperty (Id = "appGridStatus")]
+	public string AppGridStatus => _grid.Status;
+
+	private void GridChanged () => FeedbackChanged (() =>
+	{
+		string status = AppGridStatus;
+		if (status != _lastGridStatus)
+			{
+			string previous = _lastGridStatus;
+			_lastGridStatus = status;
+			NotifyPropertyChanged ("appGridStatus", new DriverEntityValue (previous), new DriverEntityValue (status));
+			}
+	});
+
+#else
 	private readonly Timer _appRefreshTimer;
 	private static readonly TimeSpan _appRefreshInterval = TimeSpan.FromMinutes (5);
+#endif
 
 	/// <summary>
 	/// Initializes the Apple TV extension driver.
@@ -85,9 +105,21 @@ public sealed partial class AppleTvExtensionDriver : ReflectedAttributeDriverEnt
 		_logger = creationArgs.Logger;
 		_logControllerId = creationArgs.DriverId;
 #if NATIVE_VIDEO_SERVER && !NATIVE_VIDEO_SIMULATION && !NATIVE_VIDEO_PAIR_VERIFY
+		_grid = new MediaGrid.AppGridPublisher ("apple", id =>
+			{
+			if (!_disposed && ControlAvailable)
+				{
+				_ = LaunchSelectedAppAsync (id);
+				}
+			}, GridChanged);
 		_availability = new CompanionAvailability (_stateLock, PublishAvailability,
 			value =>
  {
+	 if (!value)
+		 {
+		 _grid.Withdraw ();
+		 }
+
 	 _routes.ReportControl (value);
 	 SetAndNotify ("appleTvControlReady", value, ref _controlReady);
  },
@@ -139,7 +171,9 @@ public sealed partial class AppleTvExtensionDriver : ReflectedAttributeDriverEnt
 		// data, so the app list is kept current here instead of relying on a user-triggered
 		// refresh button (which has been removed): every AppRefreshInterval, request a fresh
 		// app list from the bridge if a connection is currently available.
+#if !NATIVE_VIDEO_SERVER || NATIVE_VIDEO_SIMULATION || NATIVE_VIDEO_PAIR_VERIFY
 		_appRefreshTimer = new Timer (OnAppRefreshTimerTick, null, _appRefreshInterval, _appRefreshInterval);
+#endif
 		}
 
 	internal DataDrivenConfigurationController ConfigurationController
@@ -164,7 +198,11 @@ public sealed partial class AppleTvExtensionDriver : ReflectedAttributeDriverEnt
 #endif
 			}
 
+#if NATIVE_VIDEO_SERVER && !NATIVE_VIDEO_SIMULATION && !NATIVE_VIDEO_PAIR_VERIFY
+		_grid.Dispose ();
+#else
 		_appRefreshTimer.Dispose ();
+#endif
 #if NATIVE_VIDEO_SERVER && !NATIVE_VIDEO_SIMULATION && !NATIVE_VIDEO_PAIR_VERIFY
 		_nativePairing.Dispose ();
 #endif
@@ -182,6 +220,10 @@ public sealed partial class AppleTvExtensionDriver : ReflectedAttributeDriverEnt
 		if (action == DataDrivenConfigurationController.ApplyConfigurationAction.ClearValues)
 			{
 #if NATIVE_VIDEO_SERVER && !NATIVE_VIDEO_SIMULATION && !NATIVE_VIDEO_PAIR_VERIFY
+			lock (_stateLock)
+				{
+				_grid.Configure (false, 0);
+				}
 			_nativePairing.Cancel ();
 			lock (_stateLock)
 				{
@@ -237,6 +279,12 @@ public sealed partial class AppleTvExtensionDriver : ReflectedAttributeDriverEnt
 #if NATIVE_VIDEO_SERVER && !NATIVE_VIDEO_SIMULATION && !NATIVE_VIDEO_PAIR_VERIFY
 		lock (_stateLock)
 			{
+			var gridErrors = MediaGrid.AppGridConfiguration.Validate (_grid, values, out bool enableGrid, out int source);
+			if (gridErrors != null)
+				{
+				return gridErrors;
+				}
+
 			var routeErrors = _routes.Apply (values, Guard);
 			if (routeErrors != null)
 				{
@@ -254,12 +302,18 @@ public sealed partial class AppleTvExtensionDriver : ReflectedAttributeDriverEnt
 				_availability.Enable (enabled);
 				}
 
+			_grid.Configure (enableGrid, source);
 			if (!string.Equals (_lastUniqueId, device.UniqueId, StringComparison.Ordinal))
 				{
 				_availability.Unavailable (null, true);
 				}
 			else if (_bridgeClient?.IsConnected == true || _connectionOwner != null)
 				{
+				if (_grid.Enabled && _controlReady)
+					{
+					_grid.Publish (_apps);
+					}
+
 				_appleTvName = appleTvName;
 				return null;
 				}
@@ -626,6 +680,15 @@ public sealed partial class AppleTvExtensionDriver : ReflectedAttributeDriverEnt
 	private void ApplyConfirmedAppList (IReadOnlyList<(string BundleId, string Name)> apps)
 		{
 		ApplyAppList (apps);
+#if NATIVE_VIDEO_SERVER && !NATIVE_VIDEO_SIMULATION && !NATIVE_VIDEO_PAIR_VERIFY
+		lock (_stateLock)
+			{
+			if (!_disposed && _grid.Enabled && _controlReady)
+				{
+				_grid.Publish (_apps);
+				}
+			}
+#endif
 		var snapshot = apps.ToArray ();
 		FeedbackChanged (() => RefreshAppLaunchCommands (snapshot));
 		}

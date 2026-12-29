@@ -139,6 +139,49 @@ internal static class Program
 		var idle = AppleTvNativeLink.ReadPlayback (name, new MrpPlayerStateManager ());
 		Check (idle.State == "Idle" && !idle.Timed && idle.Title == "", "idle clears state");
 		File.WriteAllBytes ("work/Media36/samples/idle.bin", idle.Encode ());
+		using (var gridService = new MediaGrid.AppGridPublisher ("apple", _ => { }, () => { }))
+			{
+			var options = new Dictionary<string, Crestron.DeviceDrivers.EntityModel.Data.DriverEntityValue?> ();
+			options["HomeMediaSourceId"] = new Crestron.DeviceDrivers.EntityModel.Data.DriverEntityValue ("123");
+			Check (MediaGrid.AppGridConfiguration.Validate (gridService, options, out bool optIn, out int sourceId) == null && !optIn && sourceId == 123, "existing source defaults to no grid");
+			gridService.Configure (optIn, sourceId);
+			options.Clear ();
+			options["EnableAppGrid"] = new Crestron.DeviceDrivers.EntityModel.Data.DriverEntityValue (true);
+			Check (MediaGrid.AppGridConfiguration.Validate (gridService, options, out optIn, out sourceId) == null && optIn && sourceId == 123, "explicit grid opt-in uses existing source");
+			gridService.Configure (optIn, sourceId);
+			options.Clear ();
+			Check (MediaGrid.AppGridConfiguration.Validate (gridService, options, out optIn, out sourceId) == null && optIn && sourceId == 123, "unrelated edit preserves opt-in");
+			options["HomeMediaSourceId"] = new Crestron.DeviceDrivers.EntityModel.Data.DriverEntityValue ("0");
+			Check (MediaGrid.AppGridConfiguration.Validate (gridService, options, out _, out _) != null && gridService.Source == 123, "reject missing source without changing live assignment");
+			options["EnableAppGrid"] = new Crestron.DeviceDrivers.EntityModel.Data.DriverEntityValue (false);
+			Check (MediaGrid.AppGridConfiguration.Validate (gridService, options, out optIn, out _) == null && !optIn, "disable without source");
+			}
+
+		var h = new AppleCommandHistory (() => {});
+		object stream = new ();
+		var play = h.Receive ("CMD:MEDIA:Play", "Paused");
+		h.Sending (play, stream);
+		h.Observe (new object (), 1, play.Sent, "Paused");
+		h.Observe (stream, 2, play.Sent.AddSeconds (-1), "Paused");
+		Check (!h.ToString ().Contains ("seen="), "old or unrelated feedback ignored");
+		h.Observe (stream, 3, play.Sent.AddMilliseconds (32), "Playing");
+		h.Finish (play, "returned");
+		Check (h.ToString ().Contains ("MEDIA.Play Paused q") && h.ToString ().Contains ("returned") && h.ToString ().Contains ("seen=Playing@32ms"), "play feedback can precede command return");
+		var pauseEntry = h.Receive ("CMD:MEDIA:Pause", "Playing");
+		h.Sending (pauseEntry,stream);
+		h.Finish (pauseEntry,"returned");
+		h.Observe (stream, 4, pauseEntry.Sent.AddSeconds (31), "Paused");
+		Check (!pauseEntry.ToString ().Contains ("seen="), "no playback claim for a return or stale report");
+		var toggle = h.Receive ("CMD:HID:PlayPause", "Paused");
+		h.Sending (toggle,stream);
+		h.Finish (toggle, "session-lost");
+		h.Finish (toggle, "returned");
+		Check (toggle.ToString ().Contains ("HID.PlayPause") && toggle.ToString ().Contains ("session-lost"), "dropped legacy toggle stays dropped");
+		Check (h.Receive ("CMD:SETTEXT:private", "private") == null && h.Receive ("CMD:ACCOUNT:private", "private") == null, "exclude text and accounts");
+		h.Receive ("CMD:HID:private", "private");
+		Check (!h.ToString ().Contains ("private"), "only known button and state names retained");
+		Parallel.For (0, 100, i => h.Finish (h.Receive ("CMD:ARROW:Left", "Idle"), "offline"));
+		Check (h.ToString ().Split ('\n').Length == 40 && !h.ToString ().Contains ("PlayPause"), "bounded concurrent command history");
 		Console.WriteLine ("Apple passed " + count);
 		}
 	}

@@ -156,6 +156,7 @@ internal sealed partial class AppleTvNativeLink : IDisposable
 				_sessionHost = host;
 				_sessionPort = port;
 				_sessionPairing = pairing;
+				_gridApps = null;
 				Volatile.Write (ref _session, session);
 				session.ConnectionClosed += OnClosed;
 				session.Api.SystemStatusChanged += OnStatusChanged;
@@ -305,7 +306,7 @@ internal sealed partial class AppleTvNativeLink : IDisposable
 
 			// AppList is a read-only request supported by the same Companion session
 			// as the remote controls. A power cut can leave its TCP socket half-open.
-			Task request = session.Api.AppListAsync ();
+			var request = session.Api.AppListAsync ();
 			using var timeout = CancellationTokenSource.CreateLinkedTokenSource (token);
 			Task delay = Task.Delay (_connectionCheckTimeout, timeout.Token);
 			if (await Task.WhenAny (request, delay).ConfigureAwait (false) != request)
@@ -318,7 +319,8 @@ internal sealed partial class AppleTvNativeLink : IDisposable
 				}
 
 			timeout.Cancel ();
-			await request.ConfigureAwait (false);
+			var apps = await request.ConfigureAwait (false);
+			PublishApps (session, apps);
 			return ProbeResult.Reply;
 			}
 		catch (Exception) when (!token.IsCancellationRequested)
@@ -375,7 +377,8 @@ internal sealed partial class AppleTvNativeLink : IDisposable
 			}
 		}
 #endif
-	internal async Task SendCommandAsync (string line)
+	internal readonly object CommandStream = new ();
+	internal async Task SendCommandAsync (string line, AppleCommandHistory history = null, AppleCommandHistory.Entry record = null)
 		{
 		string[] parts = line.Split ([':'], 3);
 		if (parts.Length < 2 || parts[0] != "CMD")
@@ -404,9 +407,11 @@ internal sealed partial class AppleTvNativeLink : IDisposable
 			{
 			if (session?.IsConnected != true || !ReferenceEquals (session, Volatile.Read (ref _session)))
 				{
+				history?.Finish (record, "session-lost");
 				throw new InvalidOperationException ("The Apple TV session has closed.");
 				}
 
+			if (parts[1] != "MEDIA") history?.Sending (record, CommandStream);
 			if (parts[1] == "SCAN")
 				{
 				await ScanAsync (session, argument).ConfigureAwait (false);
@@ -474,9 +479,11 @@ internal sealed partial class AppleTvNativeLink : IDisposable
 						{
 						if (!ReferenceEquals (session, Volatile.Read (ref _session)))
 							{
+							history?.Finish (record, "session-lost");
 							return;
 							}
 
+						history?.Sending (record, CommandStream);
 						await session.SendMediaCommandAsync (command).ConfigureAwait (false);
 						sent = true;
 						}
@@ -498,12 +505,7 @@ internal sealed partial class AppleTvNativeLink : IDisposable
 					break;
 				case "REFRESHAPPS":
 					var apps = await session.Api.AppListAsync ().ConfigureAwait (false);
-					if (ReferenceEquals (session, Volatile.Read (ref _session)))
-						{
-						Publish (AppleTvBridgeProtocol.EVENT_APPS_PREFIX + AppleTvBridgeProtocol.EncodeApps (
-							apps.OrderBy (app => app.Value, StringComparer.OrdinalIgnoreCase).Select (app => (app.Key, app.Value)).ToList ()));
-						}
-
+					PublishApps (session, apps, true);
 					break;
 				case "REFRESHSTATUS":
 					Publish (AppleTvBridgeProtocol.EVENT_CONNECTED);
@@ -540,6 +542,27 @@ internal sealed partial class AppleTvNativeLink : IDisposable
 			_commands.Release ();
 			}
 #endif
+		}
+
+	private Dictionary<string, string> _gridApps;
+
+	private void PublishApps (AppleTvCompanionSession session, Dictionary<string, string> apps, bool force = false)
+		{
+		if (!ReferenceEquals (session, Volatile.Read (ref _session)))
+			{
+			return;
+			}
+
+		// The serialized health probe already obtained this inventory.
+		if (!force && _gridApps != null && apps.Count == _gridApps.Count
+			 && apps.All (pair => _gridApps.TryGetValue (pair.Key, out string name) && name == pair.Value))
+			{
+			return;
+			}
+
+		Publish (AppleTvBridgeProtocol.EVENT_APPS_PREFIX + AppleTvBridgeProtocol.EncodeApps (
+			 apps.OrderBy (app => app.Value, StringComparer.OrdinalIgnoreCase).Select (app => (app.Key, app.Value)).ToList ()));
+		_gridApps = apps;
 		}
 
 	private void Publish (string line) => LineReceived?.Invoke (line);
