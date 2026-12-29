@@ -20,26 +20,26 @@
     {
       "id": "protocol-source",
       "path": "Protocol-references.txt",
-      "sha256": "a4e66d4ee9426c7171fd1eb587652a34e0d60a882f7979fef4959c948d5ed68f",
+      "sha256": "1e98483c690e1e6f1ebbd1f073e11ac55803b4e6165670047c073593f767c10c",
       "source": "https://github.com/oznetmaster/AppleTVCrestronDriver"
     },
     {
       "id": "mrp-license",
       "path": "MRP-LICENSE",
       "sha256": "28c5f825aa194fdac2d74cf839909ad48068555f1439d182f5cd9359df024ff2",
-      "source": "https://www.nuget.org/packages/AppleTvControlLibrary.Mrp/2.2.9"
+      "source": "https://github.com/oznetmaster/AppleTVControlLibrary/tree/eba7818c63591e5ed01e04c9fba07d0dcd0cd008"
     },
     {
       "id": "mrp-notices",
       "path": "MRP-THIRD-PARTY-NOTICES.txt",
       "sha256": "7d045bec8868bec709408c01b519394cf3094828512647182df919e0527793ac",
-      "source": "https://www.nuget.org/packages/AppleTvControlLibrary.Mrp/2.2.9"
+      "source": "https://github.com/oznetmaster/AppleTVControlLibrary/tree/eba7818c63591e5ed01e04c9fba07d0dcd0cd008"
     },
     {
       "id": "mrp-sources",
       "path": "MRP-ATTRIBUTIONS.md",
       "sha256": "358c6c41a5f2bd0ecf6e913d3c3f6e63b63a5a4f7d2c7065611405eba6cf5e2e",
-      "source": "https://www.nuget.org/packages/AppleTvControlLibrary.Mrp/2.2.9"
+      "source": "https://github.com/oznetmaster/AppleTVControlLibrary/tree/eba7818c63591e5ed01e04c9fba07d0dcd0cd008"
     },
     {
       "id": "protobuf",
@@ -324,9 +324,9 @@
     },
     {
       "assembly": "AppleTvControlLibrary.Mrp.dll",
-      "sha256": "860b3acc0f264761ebb21a224f7b0ece5ad7204055d7d9375f7067c3c5ba21e4",
+      "sha256": "d956a6f2d03ef4464caf1bbfc62442f302bd9fa4b64bd847086d76d4b6ed7561",
       "packageId": "AppleTvControlLibrary.Mrp",
-      "packageVersion": "2.2.9",
+      "packageVersion": "2.2.9 (source eba7818c63591e5ed01e04c9fba07d0dcd0cd008)",
       "license": "MIT",
       "copyright": "Copyright (c) 2026 Neil Colvin",
       "noticeIds": [
@@ -348,9 +348,9 @@
     },
     {
       "assembly": "HomePlaybackProtection.dll",
-      "sha256": "068df33a375d28b3b1cc162e7977e4dfc3160bea755aa1800de15d0902cdc02e",
+      "sha256": "2189f1aad4e9dc770806183577d83fcd927ec56432ee24e608f0bea4476ca251",
       "packageId": "HomePlaybackProtection",
-      "packageVersion": "0.1.0 (shared source)",
+      "packageVersion": "0.1.0 (shared source 519d70073225cb004820168b0fee8cf4f8ca5ab5)",
       "license": "MIT with Commons Clause and system integration exception",
       "copyright": "Copyright (c) 2026 Neil Colvin",
       "noticeIds": [

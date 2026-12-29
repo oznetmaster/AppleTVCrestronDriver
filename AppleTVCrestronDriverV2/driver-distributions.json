@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "note": "Register initialized from the prior published beta and highest verified allocated lab build confirmed by the source owner. Record all future reserved, distributed, withdrawn and public versions. A private lab package has no public download URL.",
+  "allocations": [
+    {
+      "driverVersion": "0.0.001.0039",
+      "purpose": "public-beta",
+      "status": "published",
+      "sha256": "a48bd03fff3199b127f3974552fbe8401fba6577dadac7fac6dddaecc14ecc98",
+      "sourceIdentity": "a06da5eaf13909d2d074d21304f728e171334a46",
+      "downloadUrl": "https://github.com/oznetmaster/AppleTVCrestronDriver/releases/download/native-v2-v0.2.0-beta.1/AppleTVCrestronNativeVideoDriver.pkg"
+    },
+    {
+      "driverVersion": "0.0.001.0047",
+      "purpose": "lab-test",
+      "status": "distributed",
+      "sha256": "71fb9e2566d6b257aa6dc7eec6e26c53529be15fdfe8a02c1a80b87e2d789352",
+      "sourceIdentity": "14e646d6e169124d8dc1472d2c220f59a091cbca",
+      "downloadUrl": null
+    },
+    {
+      "driverVersion": "0.0.001.0048",
+      "purpose": "public-beta",
+      "status": "withdrawn",
+      "sha256": null,
+      "sourceIdentity": "14e646d6e169124d8dc1472d2c220f59a091cbca",
+      "downloadUrl": null,
+      "note": "Reserved and compiled; no .pkg created. Superseded before publication by the later local probe allocation."
+    },
+    {
+      "driverVersion": "0.0.001.0049",
+      "purpose": "lab-test",
+      "status": "reserved",
+      "sha256": "7e389ea10fb8bf2d7dfb0f53df502ab7767ceaf335e71da0d5acc3dc6749091d",
+      "sourceIdentity": "Local order probe derived from .0047 handoff 14e646d6e169124d8dc1472d2c220f59a091cbca",
+      "downloadUrl": null,
+      "note": "Local-only temporary probe confirmed by source owner; not public."
+    },
+    {
+      "driverVersion": "0.0.001.0050",
+      "purpose": "public-beta",
+      "status": "prepared",
+      "sha256": "f81bc86ee728c4ba6ef25fadf0ef325c877cde441848ef134e66f7fd0aaca97c",
+      "sourceIdentity": "14e646d6e169124d8dc1472d2c220f59a091cbca; shared 519d70073225cb004820168b0fee8cf4f8ca5ab5; MRP source eba7818c63591e5ed01e04c9fba07d0dcd0cd008",
+      "downloadUrl": "https://github.com/oznetmaster/AppleTVCrestronDriver/releases/download/native-v2-v0.3.0-beta.1/AppleTVCrestronNativeVideoDriver.pkg"
+    }
+  ]
+}

@@ -1,5 +1,12 @@
 # AppleTVCrestronDriverV2 changelog
 
+## [0.3.0-beta.1](https://github.com/oznetmaster/AppleTVCrestronDriver/releases/tag/native-v2-v0.3.0-beta.1)
+
+- Optional processor-local Touchpanel Direct app grid, disabled by default.
+- Correct MRP pause-position projection and accept subsequent position feedback and backward seeks.
+- Bounded Apple TV command-history and timing diagnostics; updated reviewed MRP source and shared media pin.
+- Driver build 0.0.001.0050; SDK 30.
+
 ## 0.2.0-beta.1
 
 - Adds Now Playing, optional resume on selection and availability protection.

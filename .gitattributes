@@ -94,3 +94,7 @@ build/shared/test-coverage/** text eol=lf
 /AppleTVCrestronDriverV2/licenses/reviewed/ssh-net.txt -text
 /AppleTVCrestronDriverV2/licenses/reviewed/system.diagnostics.diagnosticsource-10.0.12-notices.txt -text
 /AppleTVCrestronDriverV2/licenses/reviewed/system.formats.asn1-10.0.10-notices.txt -text
+
+/AppleTVCrestronDriverV2/Protobuf-LICENSE.txt -text
+/AppleTVCrestronDriverV2/licenses/reviewed/upstream-95017c711e6a-license.txt -text
+/AppleTVCrestronDriverV2/licenses/reviewed/upstream-f7d90799ce4e-license.txt -text

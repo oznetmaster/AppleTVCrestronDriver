@@ -1,3 +1,6 @@
 [submodule "CrestronHomeMediaCommon"]
 	path = shared/CrestronHomeMediaCommon
 	url = https://github.com/oznetmaster/CrestronHomeMediaCommon.git
+[submodule "AppleTVControlLibrary"]
+	path = shared/AppleTVControlLibrary
+	url = https://github.com/oznetmaster/AppleTVControlLibrary.git

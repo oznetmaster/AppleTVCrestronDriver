@@ -7,7 +7,8 @@ param(
     [string]$CecilPath,
     [string]$OutputDirectory,
     [Parameter(Mandatory)][string]$DevToolsConsole,
-    [switch]$NoRestore
+    [switch]$NoRestore,
+    [switch]$NoBuild
 )
 $ErrorActionPreference = 'Stop'
 $name = if ($Simulation) { 'AppleTVCrestronNativeVideoSimulation' } elseif ($PairVerify) { 'AppleTVCrestronNativeVideoPairVerify' } else { 'AppleTVCrestronNativeVideoDriver' }
@@ -35,8 +36,12 @@ if ($ReleaseVersion) {
     $stamped | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $generatedManifest -Encoding utf8NoBOM
     $versionArgs = @("-p:NativeVideoManifest=$generatedManifest", "-p:Version=$ReleaseVersion")
 }
-dotnet build (Join-Path $PSScriptRoot 'AppleTVCrestronDriverV2.csproj') -c Release --no-incremental @restoreOption @versionArgs "-p:LabSimulation=$($Simulation.IsPresent)" "-p:LabPairVerify=$($PairVerify.IsPresent)"
-if ($LASTEXITCODE) { throw 'Native Video Server compile failed.' }
+if ($NoBuild) {
+    if ($Simulation -or $PairVerify -or $ReleaseVersion) { throw 'Use an inspected existing Release driver build only.' }
+} else {
+    dotnet build (Join-Path $PSScriptRoot 'AppleTVCrestronDriverV2.csproj') -c Release --no-incremental @restoreOption @versionArgs "-p:LabSimulation=$($Simulation.IsPresent)" "-p:LabPairVerify=$($PairVerify.IsPresent)"
+    if ($LASTEXITCODE) { throw 'Native Video Server compile failed.' }
+}
 
 $input = Join-Path $bin "$name.dll"
 $dependencies = Get-ChildItem -LiteralPath $bin -Filter '*.dll' | Where-Object Name -match '^(HomePlaybackProtection|Renci\.SshNet|Microsoft\.Extensions\.(Logging|DependencyInjection)\.Abstractions|System\.(Formats\.Asn1|Diagnostics\.DiagnosticSource)|Google\.Protobuf|AppleTvControlLibrary(\.Discovery|\.Mrp)?|AppleTv\.Hap|BouncyCastle\.Cryptography|plist-cil|Microsoft\.Bcl\.(AsyncInterfaces|Memory)|System\.(Buffers|Memory|Numerics\.Vectors|Runtime\.CompilerServices\.Unsafe|Threading\.Tasks\.Extensions)|Hafner\.Compatibility\..+)\.dll$'

@@ -109,7 +109,7 @@ Declared license: MIT
 © Microsoft Corporation. All rights reserved.
 Documents: upstream-notices
 
-AppleTvControlLibrary.Mrp 2.2.9 (AppleTvControlLibrary.Mrp.dll)
+AppleTvControlLibrary.Mrp 2.2.9 (source eba7818c63591e5ed01e04c9fba07d0dcd0cd008) (AppleTvControlLibrary.Mrp.dll)
 Declared license: MIT
 Copyright (c) 2026 Neil Colvin
 Documents: mrp-license, mrp-notices, mrp-sources
@@ -119,7 +119,7 @@ Declared license: BSD-3-Clause
 Copyright 2015, Google Inc.
 Documents: protobuf
 
-HomePlaybackProtection 0.1.0 (shared source) (HomePlaybackProtection.dll)
+HomePlaybackProtection 0.1.0 (shared source 519d70073225cb004820168b0fee8cf4f8ca5ab5) (HomePlaybackProtection.dll)
 Declared license: MIT with Commons Clause and system integration exception
 Copyright (c) 2026 Neil Colvin
 Documents: driver-license
@@ -4822,14 +4822,14 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."
 protocol-source
 Source: https://github.com/oznetmaster/AppleTVCrestronDriver
 
-Apple TV control uses AppleTVControlLibrary 2.2.8. The transport parameter for timed skip is documented by the pyatv Companion implementation.
+Apple TV Companion, Discovery and the bundled HAP assembly use the released AppleTVControlLibrary 2.2.9 packages. The MRP assembly is built from the reviewed AppleTVControlLibrary source commit eba7818c63591e5ed01e04c9fba07d0dcd0cd008 (based on 2.2.9): https://github.com/oznetmaster/AppleTVControlLibrary/tree/eba7818c63591e5ed01e04c9fba07d0dcd0cd008. The transport parameter for timed skip is documented by the pyatv Companion implementation.
 https://github.com/postlund/pyatv/blob/master/pyatv/protocols/companion/__init__.py
 See THIRD-PARTY-NOTICES.txt for upstream licensing and protocol credits.
 
 
 ========================================================================
 mrp-license
-Source: https://www.nuget.org/packages/AppleTvControlLibrary.Mrp/2.2.9
+Source: https://github.com/oznetmaster/AppleTVControlLibrary/tree/eba7818c63591e5ed01e04c9fba07d0dcd0cd008
 
 MIT License
 
@@ -4856,7 +4856,7 @@ SOFTWARE.
 
 ========================================================================
 mrp-notices
-Source: https://www.nuget.org/packages/AppleTvControlLibrary.Mrp/2.2.9
+Source: https://github.com/oznetmaster/AppleTVControlLibrary/tree/eba7818c63591e5ed01e04c9fba07d0dcd0cd008
 
 THIRD-PARTY NOTICES
 ===================
@@ -4966,7 +4966,7 @@ THE SOFTWARE.
 
 ========================================================================
 mrp-sources
-Source: https://www.nuget.org/packages/AppleTvControlLibrary.Mrp/2.2.9
+Source: https://github.com/oznetmaster/AppleTVControlLibrary/tree/eba7818c63591e5ed01e04c9fba07d0dcd0cd008
 
 # Attributions
 

@@ -76,6 +76,9 @@ $payloadHash = (Get-FileHash -LiteralPath $payload.FullName).Hash.ToLowerInvaria
 if ($payloadHash -ine $receipt.Sha256 -or (!$Prerelease -and [version]$receipt.Version -ne [version]"$Version.0")) {
     throw 'Native V2 package differs from the verified build receipt.'
 }
+if ($Prerelease) {
+    & (Join-Path $root 'tools/Assert-PublicDistributionVersion.ps1') -RegisterPath (Join-Path $projectDirectory 'driver-distributions.json') -DriverVersion $receipt.Version
+}
 Copy-Item -LiteralPath $payload.FullName -Destination $out
 foreach ($document in $config.documents) {
     Copy-Item -LiteralPath (Join-Path $root $document) -Destination $out
