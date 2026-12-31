@@ -65,9 +65,9 @@
     {
       "driverVersion": "0.0.001.0053",
       "purpose": "public-beta",
-      "status": "prepared",
+      "status": "published",
       "sha256": "3f114236cbf5cc3397fdb4592038a1426b2ba9e90c4f3c003139732bc4896b72",
-      "sourceIdentity": "f3a1081452f841f2bc9e25564cecb247f7236536; shared 9399800271aa8bfe35f3a98214aaef2f0aa45c79; MRP eba7818c63591e5ed01e04c9fba07d0dcd0cd008",
+      "sourceIdentity": "a3a5f59d10aa974604a322ee2c8ea5db03814158; f3a1081452f841f2bc9e25564cecb247f7236536; shared 9399800271aa8bfe35f3a98214aaef2f0aa45c79; MRP eba7818c63591e5ed01e04c9fba07d0dcd0cd008",
       "downloadUrl": "https://github.com/oznetmaster/AppleTVCrestronDriver/releases/download/native-v2-v0.4.0-beta.1/AppleTVCrestronNativeVideoDriver.pkg"
     }
   ]
