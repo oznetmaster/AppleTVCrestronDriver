@@ -77,3 +77,20 @@ Leave **Enable Touchpanel Direct app grid** off for ordinary Home controls. A ne
 To show installed apps on a compatible Touchpanel Direct project, enable the option on each participating player and supply its **Home media source ID**. Use the source ID from Home, not the device ID. Assign each player a distinct ID, including players in the same room. The grid works independently of playback protection. Match that player and source in the panel profile.
 
 Read `appGridStatus` to check the connection. **Disabled** opens no listener. **Waiting for player** needs a ready player with a catalogue. **Listening** means the processor-local service is waiting for Touchpanel Direct. **Connected** means a subscriber has connected. For **Port unavailable**, check for another source using the same local port (20000 plus the last four decimal digits of the source ID), resolve the overlap and reapply the setting. Never expose this port on the LAN. Turning the option off closes the subscription and keeps the normal Home commands available.
+
+## Home programming events
+
+The events work even when the optional Touchpanel Direct grid is off. In Configure Pro, choose a player event as the trigger for a sequence. For example, use **App List Changed** to notify an installer when the available apps change. No sequence is required to refresh a grid.
+
+| Event ID | What changed |
+| --- | --- |
+| `appListChanged` | Installed app added, removed, renamed or replaced |
+| `selectedAppChanged` | Selected app ID |
+| `selectedAppNameChanged` | Selected app display name |
+| `nowPlayingAppChanged` | App reporting playback |
+| `nowPlayingStateChanged` | Playback state |
+| `nowPlayingTitleChanged` | Reported playback title |
+
+The first successful app list establishes a baseline. Receiving the same list in a different order does not trigger **App List Changed**. The event has no list payload. Read `appList` for the current entries. The forthcoming Touchpanel Direct 1.1 release receives the replacement list through the local subscription.
+
+Apple TV checks the installed list on connection and during its existing five-minute Companion refresh. An app still waiting to download may appear on the TV before it appears in the list. The Home selection and the app reporting playback can differ.

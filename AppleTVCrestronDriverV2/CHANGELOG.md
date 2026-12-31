@@ -1,5 +1,11 @@
 # AppleTVCrestronDriverV2 changelog
 
+## 0.4.0-beta.1 (unreleased)
+
+- Adds **App List Changed** and change events for selected app ID, selected app name, playback app and playback state, plus playback title.
+- Keeps Home events available independently of the optional grid. The forthcoming Touchpanel Direct 1.1 release can use the published list without a Home sequence.
+- Apple TV checks the installed list on connection and during its existing five-minute Companion refresh. An app still waiting to download may appear on the TV before it appears in the list. The Home selection and the app reporting playback can differ.
+
 ## [0.3.0-beta.1](https://github.com/oznetmaster/AppleTVCrestronDriver/releases/tag/native-v2-v0.3.0-beta.1)
 
 - Optional processor-local Touchpanel Direct app grid, disabled by default.

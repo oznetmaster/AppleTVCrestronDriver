@@ -95,8 +95,8 @@ public sealed partial class AppleTvExtensionDriver
 		private set => SetAndNotify ("nowPlayingDetail", value, ref field);
 		} = "";
 
-	[EntityProperty (Id = "nowPlayingApp")]
-	[EntityPropertyMetadata (ExtensionUiProperty = true)]
+	[EntityProperty (Id = "nowPlayingApp", FriendlyName = "Now Playing App")]
+	[EntityPropertyMetadata (ExtensionUiProperty = true, Programmable = true)]
 	public string NowApp
 		{
 		get;

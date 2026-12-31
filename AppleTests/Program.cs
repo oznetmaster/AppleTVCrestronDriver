@@ -139,6 +139,24 @@ internal static class Program
 		var idle = AppleTvNativeLink.ReadPlayback (name, new MrpPlayerStateManager ());
 		Check (idle.State == "Idle" && !idle.Timed && idle.Title == "", "idle clears state");
 		File.WriteAllBytes ("work/Media36/samples/idle.bin", idle.Encode ());
+		{
+			var noticeType = typeof (AppleTvExtensionDriver).GetNestedType ("InventoryEvent", System.Reflection.BindingFlags.NonPublic);
+			var notice = (Crestron.DeviceDrivers.SDK.EntityModel.EventInstance)Activator.CreateInstance (noticeType, true);
+			int notifications = 0;
+			var unsubscribe = notice.Subscribe (new object (), ev => notifications++, null);
+			var emit = noticeType.GetMethod ("Emit", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+			emit.Invoke (notice, null);
+			unsubscribe ();
+			emit.Invoke (notice, null);
+			Check (notifications == 1, "Home app list subscriber and unsubscribe");
+			var inventoryEvents = new MediaGrid.ConfirmedInventory ();
+			Check (!inventoryEvents.Observe ([("a", "Alpha"), ("b", "Beta")], out bool firstList) && firstList, "baseline without event");
+			Check (!inventoryEvents.Observe ([("b", "Beta"), ("a", "Alpha")], out _), "reorder or reconnect is silent");
+			Check (inventoryEvents.Observe ([("b", "Beta"), ("a", "Alpha"), ("c", "Gamma")], out _), "app installation event");
+			Check (inventoryEvents.Observe ([("b", "Beta"), ("a", "Alpha"), ("c", "New")], out _), "app rename event");
+			Check (inventoryEvents.Observe ([("b", "Beta"), ("a", "Alpha")], out _), "app removal event");
+			Check (!inventoryEvents.Observe ([("b", "Beta"), ("a", "Alpha")], out _), "repeat list is silent");
+		}
 		using (var gridService = new MediaGrid.AppGridPublisher ("apple", _ => { }, () => { }))
 			{
 			var options = new Dictionary<string, Crestron.DeviceDrivers.EntityModel.Data.DriverEntityValue?> ();
