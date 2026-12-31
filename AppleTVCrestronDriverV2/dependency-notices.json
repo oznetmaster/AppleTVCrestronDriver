@@ -324,7 +324,7 @@
     },
     {
       "assembly": "AppleTvControlLibrary.Mrp.dll",
-      "sha256": "c1db1834e0e1446c05bc2af1e79a84b465b43f9a1544f04a07a88866fa1ec406",
+      "sha256": "64dee131f093e0c71abd5be3163fe0035de676cc3768177765c8c41db26cbc3b",
       "packageId": "AppleTvControlLibrary.Mrp",
       "packageVersion": "2.2.9 (source eba7818c63591e5ed01e04c9fba07d0dcd0cd008)",
       "license": "MIT",

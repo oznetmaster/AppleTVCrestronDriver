@@ -15,7 +15,7 @@
   "minimumCrestronHomeOsChannel": "Early Access",
   "driverModel": "AppleTVCrestronDriverV2",
   "driverId": "a8a98be3-67d6-49fb-b35a-ab7ab3c24bfe",
-  "driverVersion": "0.0.001.0052",
-  "payloadSha256": "49314dd1e91f66f8c5d369cc89a014f60fff5397fc6dc5b496f042a19af8f994",
+  "driverVersion": "0.0.001.0053",
+  "payloadSha256": "3f114236cbf5cc3397fdb4592038a1426b2ba9e90c4f3c003139732bc4896b72",
   "noticesSha256": "a555b0a2f0af8acce1ed0458e7076bf70cf85891ca8679ba2b5f78bd08f128a2"
 }

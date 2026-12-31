@@ -5,7 +5,7 @@
 - Adds **App List Changed** and change events for selected app ID, selected app name, playback app and playback state, plus playback title.
 - Keeps Home events available independently of the optional grid. The forthcoming Touchpanel Direct 1.1 release can use the published list without a Home sequence.
 - Apple TV checks the installed list on connection and during its existing five-minute Companion refresh. An app still waiting to download may appear on the TV before it appears in the list. The Home selection and the app reporting playback can differ.
-- Driver build 0.0.001.0052; SDK 30.
+- Driver build 0.0.001.0053; SDK 30.
 
 ## [0.3.0-beta.1](https://github.com/oznetmaster/AppleTVCrestronDriver/releases/tag/native-v2-v0.3.0-beta.1)
 

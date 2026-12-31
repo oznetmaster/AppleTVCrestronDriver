@@ -9,7 +9,7 @@ Clone with `git clone --recurse-submodules`. In an existing checkout, run `git s
 AppleTVCrestronDriverV2 is an Apple TV Entity V2 driver for Crestron Home that combines Apple TV control and media control in one device. It registers a selectable HDMI source and provides navigation, playback controls, a touch panel app launcher and one programmable launch command per installed app.
 
 - **Beta release:** `0.4.0-beta.1`
-- **Driver build:** `0.0.001.0052`
+- **Driver build:** `0.0.001.0053`
 - **Model in Configure Pro:** **AppleTVCrestronDriverV2**
 - **Installable package:** `AppleTVCrestronNativeVideoDriver.pkg`
 - **Windows upload option:** `AppleTVCrestronDriverV2-Installer.zip`
