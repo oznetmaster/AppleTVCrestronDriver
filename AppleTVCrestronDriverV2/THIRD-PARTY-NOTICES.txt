@@ -119,7 +119,7 @@ Declared license: BSD-3-Clause
 Copyright 2015, Google Inc.
 Documents: protobuf
 
-HomePlaybackProtection 0.1.0 (shared source 519d70073225cb004820168b0fee8cf4f8ca5ab5) (HomePlaybackProtection.dll)
+HomePlaybackProtection 0.1.0 (shared source 9399800271aa8bfe35f3a98214aaef2f0aa45c79) (HomePlaybackProtection.dll)
 Declared license: MIT with Commons Clause and system integration exception
 Copyright (c) 2026 Neil Colvin
 Documents: driver-license

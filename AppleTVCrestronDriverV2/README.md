@@ -9,7 +9,7 @@ Clone with `git clone --recurse-submodules`. In an existing checkout, run `git s
 AppleTVCrestronDriverV2 is an Apple TV Entity V2 driver for Crestron Home that combines Apple TV control and media control in one device. It registers a selectable HDMI source and provides navigation, playback controls, a touch panel app launcher and one programmable launch command per installed app.
 
 - **Beta release:** `0.4.0-beta.1`
-- **Driver build** — Confirm the manifest version in the release package.
+- **Driver build:** `0.0.001.0052`
 - **Model in Configure Pro:** **AppleTVCrestronDriverV2**
 - **Installable package:** `AppleTVCrestronNativeVideoDriver.pkg`
 - **Windows upload option:** `AppleTVCrestronDriverV2-Installer.zip`
@@ -21,9 +21,9 @@ AppleTVCrestronDriverV2 is an Apple TV Entity V2 driver for Crestron Home that c
 3. Select **Include prerelease**, search for `CrestronHomeDriver.Apple.AppleTVCrestronDriverV2`, and select `0.4.0-beta.1`.
 4. Choose **Download and inspect selected package**. Check the firmware requirement in **README** and the package version in **Manifest**. Select your processor, then choose **Upload selected** for the cached package.
 
-In Configure Pro, add **AppleTVCrestronDriverV2** or update an existing instance when Home offers an update. Follow the [firmware and migration instructions](HELP.md) for a new installation or a move from an earlier driver.
+In Configure Pro, add **AppleTVCrestronDriverV2** or update an existing instance when Home offers an update. Follow the [firmware and migration instructions](https://github.com/oznetmaster/AppleTVCrestronDriver/blob/native-v2-v0.4.0-beta.1/AppleTVCrestronDriverV2/HELP.md) for a new installation or a move from an earlier driver.
 
-Use the [user and installer guide](HELP.md) to install, pair, route and create Quick Actions. Existing V1 users should follow the [migration and rollback procedure](HELP.md#migrate-from-v1). See the [release notes](RELEASE-NOTES.md), [changelog](CHANGELOG.md) and [release preparation guide](RELEASE.md).
+Use the [user and installer guide](https://github.com/oznetmaster/AppleTVCrestronDriver/blob/native-v2-v0.4.0-beta.1/AppleTVCrestronDriverV2/HELP.md) to install, pair, route and create Quick Actions. Existing V1 users should follow the [migration and rollback procedure](https://github.com/oznetmaster/AppleTVCrestronDriver/blob/native-v2-v0.4.0-beta.1/AppleTVCrestronDriverV2/HELP.md#migrate-from-v1). See the [release notes](https://github.com/oznetmaster/AppleTVCrestronDriver/blob/native-v2-v0.4.0-beta.1/AppleTVCrestronDriverV2/RELEASE-NOTES.md), [changelog](https://github.com/oznetmaster/AppleTVCrestronDriver/blob/native-v2-v0.4.0-beta.1/AppleTVCrestronDriverV2/CHANGELOG.md) and [release preparation guide](https://github.com/oznetmaster/AppleTVCrestronDriver/blob/native-v2-v0.4.0-beta.1/AppleTVCrestronDriverV2/RELEASE.md).
 
 ## Build from source
 
@@ -41,4 +41,4 @@ Read `appGridStatus` to check the connection. **Disabled** opens no listener. **
 
 Apple TV checks the installed list on connection and during its existing five-minute Companion refresh. An app still waiting to download may appear on the TV before it appears in the list. The Home selection and the app reporting playback can differ.
 
-[Configure app list, selection and playback events](HELP.md#home-programming-events). Automatic grid updates require a compatible panel profile and the forthcoming Touchpanel Direct 1.1 release. The first list establishes a baseline. A list change updates all subscribed grids without a separate Home sequence.
+[Configure app list, selection and playback events](https://github.com/oznetmaster/AppleTVCrestronDriver/blob/native-v2-v0.4.0-beta.1/AppleTVCrestronDriverV2/HELP.md#home-programming-events). Automatic grid updates require a compatible panel profile and the forthcoming Touchpanel Direct 1.1 release. The first list establishes a baseline. A list change updates all subscribed grids without a separate Home sequence.

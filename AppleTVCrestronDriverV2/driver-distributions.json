@@ -52,6 +52,14 @@
       "sourceIdentity": "f200b2a578d6b998771dad8cfa5ffb72b4779d3b plus local GridEvents changes, shared 519d700 plus AppGridPublisher change",
       "downloadUrl": null,
       "note": "Receiver Lab event verification. Private lab allocation only."
+    },
+    {
+      "driverVersion": "0.0.001.0052",
+      "purpose": "public-beta",
+      "status": "prepared",
+      "sha256": "49314dd1e91f66f8c5d369cc89a014f60fff5397fc6dc5b496f042a19af8f994",
+      "sourceIdentity": "fc7d32ed142dbc0f462214df13a6d8ee47296aca; shared 9399800271aa8bfe35f3a98214aaef2f0aa45c79; MRP eba7818c63591e5ed01e04c9fba07d0dcd0cd008",
+      "downloadUrl": "https://github.com/oznetmaster/AppleTVCrestronDriver/releases/download/native-v2-v0.4.0-beta.1/AppleTVCrestronNativeVideoDriver.pkg"
     }
   ]
 }

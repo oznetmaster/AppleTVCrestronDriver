@@ -324,7 +324,7 @@
     },
     {
       "assembly": "AppleTvControlLibrary.Mrp.dll",
-      "sha256": "3ab2a8945e1141eb66093637c239940122b0d395e018bd7ef231d0ba187b7e94",
+      "sha256": "c1db1834e0e1446c05bc2af1e79a84b465b43f9a1544f04a07a88866fa1ec406",
       "packageId": "AppleTvControlLibrary.Mrp",
       "packageVersion": "2.2.9 (source eba7818c63591e5ed01e04c9fba07d0dcd0cd008)",
       "license": "MIT",
@@ -348,9 +348,9 @@
     },
     {
       "assembly": "HomePlaybackProtection.dll",
-      "sha256": "a3272bdeea9d722ae85d60dad593a084e03807e5151124c0d36d5530d7ceb736",
+      "sha256": "5c5af76fc05bcfd04905072ca86e14e974ec15755321a3a3c1cf7df2e9c7ae02",
       "packageId": "HomePlaybackProtection",
-      "packageVersion": "0.1.0 (shared source 519d70073225cb004820168b0fee8cf4f8ca5ab5)",
+      "packageVersion": "0.1.0 (shared source 9399800271aa8bfe35f3a98214aaef2f0aa45c79)",
       "license": "MIT with Commons Clause and system integration exception",
       "copyright": "Copyright (c) 2026 Neil Colvin",
       "noticeIds": [
