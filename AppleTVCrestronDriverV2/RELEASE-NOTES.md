@@ -15,4 +15,3 @@ See [installation and configuration](https://github.com/oznetmaster/AppleTVCrest
 ## Release validation
 
 Earlier lab build 0.0.001.0051 supplied the tested runtime source. The public build was compiled and checked offline without a new processor installation. Passed 137 Apple V2 media tests and 92 MRP tests on each of .NET Framework 4.7.2 and .NET 10, shared app-grid cases on both frameworks, and the public packaging guard. Dependency notices match the frozen merge-input inventory.
-The SDK 2.22.40 post-process task emits a generated CS0162 warning; the build succeeds and the same warning reproduces in a minimal SDK-only project.

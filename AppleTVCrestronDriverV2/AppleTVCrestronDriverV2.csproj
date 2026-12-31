@@ -5,6 +5,10 @@
     <Copyright>Copyright (c) 2026 Neil Colvin</Copyright>
     <LangVersion>latest</LangVersion>
     <IsPackable>false</IsPackable>
+    <!-- Keep the SDK library's DLL output settings. Home packages the DLLs
+         directly and does not use the SIMPL# library archive target. -->
+    <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
     <AssemblyName>AppleTVCrestronNativeVideoDriver</AssemblyName>
     <DefineConstants>$(DefineConstants);NATIVE_VIDEO_SERVER</DefineConstants>
     <RootNamespace>AppleTV.CrestronDriver.Extension</RootNamespace>
@@ -24,7 +28,7 @@
     <Compile Include="../shared/CrestronHomeMediaCommon/HomeMediaAvailability/MediaAvailability.cs" Link="Shared/MediaAvailability.cs" />
     <InternalsVisibleTo Include="MediaTests" />
     <PackageReference Include="Crestron.DeviceDrivers.DevKit" Version="30.0.9" />
-    <PackageReference Include="Crestron.SimplSharp.SDK.Library" Version="2.22.40" />
+    <PackageReference Include="Crestron.SimplSharp.SDK.Library" Version="2.22.40" ExcludeAssets="build" />
     <ProjectReference Include="../shared/AppleTVControlLibrary/src/AppleTv.Mrp/AppleTv.Mrp.csproj" />
     <PackageReference Include="AppleTVControlLibrary" Version="[2.2.9]" />
     <PackageReference Include="AppleTVControlLibrary.Discovery" Version="[2.2.9]" />
